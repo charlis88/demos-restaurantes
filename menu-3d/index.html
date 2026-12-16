@@ -66,7 +66,8 @@ button:disabled{opacity:.5}
 </section>
 
 <style>
-#ov{position:fixed;inset:0;z-index:10;pointer-events:none}
+#ov{position:fixed;inset:0;z-index:10;pointer-events:none;touch-action:none}
+#ov.ar{pointer-events:auto}
 #ov>*{pointer-events:auto}
 #ov.off{display:none}
 #hint{position:absolute;left:50%;top:max(70px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);background:#141110e6;border-radius:14px;padding:10px 16px;font-size:15px;text-align:center;width:max-content;max-width:calc(100% - 32px)}
@@ -143,7 +144,7 @@ const DISHES=[
  {file:'platos/tequenos.glb',name:'Tequeños',en:'Cheese sticks',price:'$8.00',kcal:'610',portion:'6 piezas',inc:'Seis tequeños de queso blanco con salsa rosada para mojar.'},
  {layers:BURGER,name:'Hamburguesa criolla',en:'Venezuelan-style burger',price:'$13.50',kcal:'1,150',portion:'1 persona',inc:'Carne de res, jamón, queso, huevo frito, lechuga, tomate, papitas y salsas.'}
 ];
-const SPOTS=[[-.17,-.15],[.17,-.15],[-.17,.17],[.17,.17]];
+const RING_R=.24,STEP=Math.PI*2/4;   // carrusel: los platos en círculo
 const $=id=>document.getElementById(id);
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
@@ -163,6 +164,7 @@ const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=2.4;controls.maxPolarAngle=1.45;
 scene.add(new THREE.HemisphereLight(0xfff4e0,0x3a2a20,.6));
 const mesa=new THREE.Group();scene.add(mesa);
+const ring=new THREE.Group();mesa.add(ring);let ringRot=0;
 const sun=new THREE.DirectionalLight(0xffffff,1.6);
 sun.position.set(.6,1.4,.8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-.6,right:.6,top:.6,bottom:-.6,near:.1,far:4});sun.shadow.bias=-.0005;sun.shadow.radius=4;
@@ -220,9 +222,9 @@ async function build(){
     }
     const sz=new THREE.Box3().setFromObject(h).getSize(new THREE.Vector3());
     d.size=Math.round(Math.max(sz.x,sz.z)*100)+' cm';
-    h.position.set(SPOTS[i][0],0,SPOTS[i][1]);h.rotation.y=(i%2?-.35:.35);
-    h.userData.home={x:SPOTS[i][0],z:SPOTS[i][1],ry:h.rotation.y};h.visible=false;
-    mesa.add(h);holders[i]=h;
+    const a=i*STEP;h.userData.home={x:RING_R*Math.sin(a),z:RING_R*Math.cos(a),ry:a};
+    h.position.set(h.userData.home.x,0,h.userData.home.z);h.rotation.y=a;h.visible=false;
+    ring.add(h);holders[i]=h;
   }));
 }
 
@@ -238,35 +240,51 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let actx;
 function tone(f0,f1,dur,vol,type='sine'){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
 const thump=()=>tone(150,45,.22,.55);
+function clink(v=1){ // plato de cerámica que se apoya, sin romperse
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,out=actx.createGain();out.gain.value=.9*v;out.connect(actx.destination);
+    const n=actx.createBufferSource(),b=actx.createBuffer(1,actx.sampleRate*.04,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;
+    const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=.8;const ng=actx.createGain();ng.gain.value=.35;n.buffer=b;n.connect(bp).connect(ng).connect(out);n.start(t);
+    [[1870,.09,.5],[2960,.06,.38],[4420,.04,.3],[6150,.025,.22]].forEach(([f,g,dur])=>{const o=actx.createOscillator(),gg=actx.createGain();o.frequency.value=f*(.98+Math.random()*.04);gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gg).connect(out);o.start(t);o.stop(t+dur+.02)});
+    const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(70,t+.1);g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(out);o.start(t);o.stop(t+.16);
+  }catch(e){}
+}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const plin=k=>tone(880*2**(k/12),900*2**(k/12),.16,.18,'triangle');
 
-let busy=false,sel=-1,exploded=false;
+let busy=false,sel=-1,exploded=false,frontShown=-1;
+function frontIdx(){const n=holders.length;return ((Math.round(-ringRot/STEP)%n)+n)%n}
+function showFront(){const f=frontIdx();if(f===frontShown)return;frontShown=f;const d=DISHES[f];
+  hint(d.name+' · '+d.price+'   ←  desliza  →   toca para abrir');
+  holders.forEach((h,k)=>{const s=k===f?1.08:1;if(h.visible&&Math.abs(h.scale.x-s)>.001){const s0=h.scale.x;tween(220,t=>h.scale.setScalar(s0+(s-s0)*t))}})}
 function hint(t){$('hint').textContent=t;$('hint').classList.toggle('hide',!t)}
 async function drop(){
   busy=true;closeCard();sel=-1;exploded=false;clearLabels();
-  holders.forEach(h=>{h.visible=false;h.scale.setScalar(1);const H=h.userData.home;h.position.set(H.x,.7,H.z);h.rotation.y=H.ry});
-  for(const h of holders){h.visible=true;tween(900,t=>{h.position.y=.7*(1-t)},outBounce);setTimeout(()=>{thump();squash(h)},330);await wait(260)}
-  await wait(900);busy=false;hint('Toca un plato para verlo de cerca');
+  ringRot=0;ring.rotation.y=0;
+  holders.forEach(h=>{if(h.parent!==ring)ring.attach(h);h.visible=false;h.scale.setScalar(1);const H=h.userData.home;h.position.set(H.x,.7,H.z);h.rotation.set(0,H.ry,0)});
+  for(let k=0;k<holders.length;k++){const h=holders[k];h.visible=true;tween(900,t=>{h.position.y=.7*(1-t)},outBounce);
+    setTimeout(()=>{clink(1);buzz(k?25:45);squash(h)},330);setTimeout(()=>clink(.35),330+300);await wait(300)}
+  await wait(900);busy=false;frontShown=-1;
 }
 function squash(h){tween(260,t=>{const s=Math.sin(t*Math.PI)*.12;h.scale.set(1+s*.5,1-s,1+s*.5)})}
 async function pick(i){
   if(busy||i===sel)return;busy=true;
   if(sel>=0)await showAll(true);
-  sel=i;const h=holders[i];
+  sel=i;const h=holders[i];hint('');
   holders.forEach((o,k)=>{if(k!==i)tween(380,t=>o.scale.setScalar(Math.max(.001,1-t)),inBack).then(()=>{o.visible=false})});
-  const p0=h.position.clone(),r0=h.rotation.y;
-  await tween(650,t=>{h.position.set(p0.x*(1-t),0,p0.z*(1-t));h.rotation.y=r0+t*Math.PI*.5},inOut);
+  mesa.attach(h);yaw=h.rotation.y;pitch=0;
+  const p0=h.position.clone(),r0=yaw;
+  await tween(650,t=>{h.position.set(p0.x*(1-t),0,p0.z*(1-t));yaw=r0+t*Math.PI*.5;h.rotation.set(0,yaw,0)},inOut);
   if(!inAR)await camTo(selPos(),SEL_T,600);
   openCard(i);busy=false;
 }
 async function showAll(keepBusy){
   if(sel<0)return;busy=true;if(exploded)await collapse(true);
   const i=sel,h=holders[i],H=h.userData.home;closeCard();sel=-1;
-  const r0=h.rotation.y;
-  const back=tween(600,t=>{h.position.set(H.x*t,0,H.z*t);h.rotation.y=r0+(H.ry-r0)*t},inOut);
+  ring.attach(h);const p0=h.position.clone(),e0=h.rotation.clone();
+  const back=tween(600,t=>{h.position.set(p0.x+(H.x-p0.x)*t,p0.y*(1-t),p0.z+(H.z-p0.z)*t);h.rotation.set(e0.x*(1-t),e0.y+(H.ry-e0.y)*t,e0.z*(1-t))},inOut);
   holders.forEach((o,k)=>{if(k!==i){o.visible=true;tween(450,t=>o.scale.setScalar(Math.max(.001,t)),outBack)}});
   if(!inAR)camTo(homePos(),HOME_T,600);
-  await back;if(!keepBusy)busy=false;hint('Toca un plato para verlo de cerca');
+  await back;if(!keepBusy)busy=false;frontShown=-1;
 }
 
 /* ---------- despiece de la hamburguesa ---------- */
@@ -321,7 +339,7 @@ $('ingBtn').onclick=()=>{if(busy)return;exploded?collapse():explode()};
 /* ---------- cámara del visor 3D (sin AR) ---------- */
 const DIR=new THREE.Vector3(0,.62,.78).normalize();
 const hfov=()=>2*Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*camera.aspect);
-const homePos=()=>DIR.clone().multiplyScalar(Math.max(.9,.36/Math.tan(hfov()/2)));
+const homePos=()=>DIR.clone().multiplyScalar(Math.max(.9,.43/Math.tan(hfov()/2)));
 const selPos=()=>new THREE.Vector3(0,.5,.62).normalize().multiplyScalar(Math.max(.62,.2/Math.tan(hfov()/2)));
 const explodePos=()=>new THREE.Vector3(0,.42,.9).normalize().multiplyScalar(Math.max(.9,.3/Math.tan(hfov()/2)));
 const HOME_T=new THREE.Vector3(0,.03,0),SEL_T=new THREE.Vector3(0,-.06,0),EXP_T=new THREE.Vector3(0,.16,0);
@@ -332,13 +350,19 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function hitHolder(){const hits=ray.intersectObjects(holders.filter(h=>h.visible),true);if(!hits.length)return -1;let o=hits[0].object;while(o&&o.userData.i===undefined)o=o.parent;return o?o.userData.i:-1}
 let down=null,dragged=false;
 function onDown(e){down={x:e.clientX,y:e.clientY,last:e.clientX};dragged=false}
-function onMove(e){if(!down)return;const dx=e.clientX-down.last;down.last=e.clientX;if(Math.abs(e.clientX-down.x)>8||Math.abs(e.clientY-down.y)>8)dragged=true;if(sel>=0&&dragged)holders[sel].rotation.y+=dx*.012}
-function onUp(e){if(!down)return;const was=dragged;down=null;if(inAR||was||!viewing||sel>=0)return;
+let yaw=0,pitch=0,vel=0;
+function onMove(e){if(!down)return;const dx=e.clientX-down.last,dy=e.clientY-(down.lastY??down.y);down.last=e.clientX;down.lastY=e.clientY;
+  if(Math.abs(e.clientX-down.x)>8||Math.abs(e.clientY-down.y)>8)dragged=true;if(!dragged||busy)return;
+  if(sel>=0){yaw+=dx*.013;pitch=Math.max(-.75,Math.min(.75,pitch+dy*.008));const h=holders[sel];h.rotation.set(pitch,yaw,0);h.position.y=.09*Math.abs(Math.sin(pitch))}
+  else{ringRot+=dx*.008;vel=dx*.008;ring.rotation.y=ringRot}}
+function snapRing(){const tgt=Math.round((ringRot+vel*7)/STEP)*STEP,r0=ringRot;vel=0;spinning=true;
+  tween(420,t=>{ringRot=r0+(tgt-r0)*t;ring.rotation.y=ringRot},t=>1-(1-t)**3).then(()=>{spinning=false})}
+let spinning=false;
+function onUp(e){if(!down)return;const was=dragged;down=null;if(was&&sel<0&&!busy){snapRing();return}if(inAR||was||!viewing||sel>=0)return;
   const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
-  const i=hitHolder();if(i>=0)pick(i)}
+  const i=hitHolder();pick(i>=0?i:frontIdx())}
 for(const el of [canvas,$('ov')]){el.addEventListener('pointerdown',onDown);el.addEventListener('pointermove',onMove);el.addEventListener('pointerup',onUp)}
-canvas.addEventListener('pointerdown',()=>{if(sel>=0)controls.enableRotate=false});
-addEventListener('pointerup',()=>{controls.enableRotate=true});
+controls.enabled=false;  // la cámara queda fija: el dedo gira los platos
 
 /* ---------- realidad aumentada ---------- */
 let inAR=false,viewing=false,hitSrc=null,placed=false,session=null;
@@ -354,7 +378,7 @@ ctrl.addEventListener('select',()=>{
     mesa.visible=true;placed=true;reticle.visible=false;hint('¡Ahí viene la comida!');drop();return}
   if(sel>=0)return;
   tmp.identity().extractRotation(ctrl.matrixWorld);ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(tmp);
-  const i=hitHolder();if(i>=0)pick(i);
+  const i=hitHolder();pick(i>=0?i:frontIdx());
 });
 $('ov').addEventListener('beforexrselect',e=>{if(e.target.closest('button,a,#card'))e.preventDefault()});
 
@@ -365,11 +389,11 @@ async function startAR(){
   try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('ov')}})}
   catch(e){$('msg').textContent='No se pudo abrir la cámara. Revisa el permiso e inténtalo otra vez.';return}
   renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);
-  inAR=true;placed=false;sel=-1;exploded=false;enterView();
+  inAR=true;placed=false;sel=-1;exploded=false;enterView();$('ov').classList.add('ar');
   mesa.visible=false;holders.forEach(h=>{h.visible=false;h.scale.setScalar(1)});
   hint('Apunta a la mesa y mueve el teléfono despacio. Cuando veas el círculo amarillo, toca la pantalla.');
   const viewer=await session.requestReferenceSpace('viewer');hitSrc=await session.requestHitTestSource({space:viewer});
-  session.addEventListener('end',()=>{inAR=false;hitSrc=null;session=null;reticle.visible=false;mesa.position.set(0,0,0);mesa.rotation.set(0,0,0);mesa.visible=true;leaveView();resize()});
+  session.addEventListener('end',()=>{$('ov').classList.remove('ar');inAR=false;hitSrc=null;session=null;reticle.visible=false;mesa.position.set(0,0,0);mesa.rotation.set(0,0,0);mesa.visible=true;leaveView();resize()});
 }
 function start3D(){inAR=false;enterView();mesa.visible=true;camera.position.copy(homePos());controls.target.copy(HOME_T);drop()}
 $('exit').onclick=()=>{if(session)session.end();else leaveView()};
@@ -383,6 +407,7 @@ renderer.setAnimationLoop((now,frame)=>{
   if(frame&&hitSrc&&!placed){const ref=renderer.xr.getReferenceSpace(),res=frame.getHitTestResults(hitSrc);
     if(res.length){reticle.visible=true;reticle.matrix.fromArray(res[0].getPose(ref).transform.matrix)}else reticle.visible=false}
   if(!inAR&&viewing)controls.update();
+  if(viewing&&sel<0&&!busy&&(placed||!inAR))showFront();
   if(viewing)renderer.render(scene,camera);
   if(labels.length){const xc=renderer.xr.isPresenting?renderer.xr.getCamera():camera;placeLabels(xc.cameras&&xc.cameras.length?xc.cameras[0]:xc)}
 });
