@@ -122,7 +122,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const RESTAURANT="VITTORIO'S";      // nombre del restaurante
 const COL_D=.55;                     // diámetro del Coliseo (m)
 const GLAD_H=.31;                    // estatura del gladiador (m)
-const MY_HP=5, BOT_HP=6;             // vidas
+const MY_HP=5, BOT_HP=15;             // vidas
 const $=id=>document.getElementById(id);
 const show=(id,on=true)=>$(id).classList.toggle('hide',!on);
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -229,7 +229,8 @@ function setBot(state,now){bot.state=state;bot.stT=now;
   else if(state==='rise'){bot.ty=UP;bot.dur=280}
   else if(state==='aim'){bot.dur=650+Math.random()*500;sWhirr()}
   else if(state==='throw'){bot.dur=450}
-  else if(state==='duck'){bot.ty=DOWN;bot.dur=250}}
+  else if(state==='duck'){bot.ty=DOWN;bot.dur=250}
+  else if(state==='fall'){bot.dur=2600;sCrowd(.4,2)}}
 
 /* ---------- juego ---------- */
 let phase='home',placed=false,session=null,hitSrc=null,myHp=MY_HP,lastShot=0,seeing=false,devMode=false;
@@ -278,7 +279,7 @@ function endGame(win){if(phase!=='play')return;phase='over';show('cross',false);
 /* tu disparo */
 const camP=new THREE.Vector3(),camQ=new THREE.Quaternion(),camL=new THREE.Vector3(),fwdL=new THREE.Vector3(),tmpV=new THREE.Vector3(),invQ=new THREE.Quaternion();
 function shoot(){const now=performance.now();if(phase!=='play'||now<replayUntil||now-lastShot<550)return;lastShot=now;ac();unlockReplay();
-  table.updateMatrixWorld();invQ.copy(table.quaternion).invert();
+  const cm=xrCam();cm.updateMatrixWorld();cm.matrixWorld.decompose(camP,camQ,tmpV);table.updateMatrixWorld();camL.copy(camP);table.worldToLocal(camL);invQ.copy(table.quaternion).invert();
   fwdL.set(0,0,-1).applyQuaternion(camQ).applyQuaternion(invQ).normalize();
   const start=camL.clone().addScaledVector(fwdL,.06);
   const v=fwdL.clone().multiplyScalar(2.4);v.y+=.05;   // compensa la caída para que vaya donde está la mira
@@ -325,7 +326,8 @@ renderer.setAnimationLoop((t,frame)=>{
       else if(bot.state==='rise'&&el>bot.dur)setBot('aim',now);
       else if(bot.state==='aim'){if(el>bot.dur){if(sees){botThrow(head);setBot('throw',now)}else if(el>bot.dur+900)setBot('duck',now)}}
       else if(bot.state==='throw'&&el>bot.dur)setBot('duck',now);
-      else if(bot.state==='duck'&&el>bot.dur)setBot('hide',now)}
+      else if(bot.state==='duck'&&el>bot.dur)setBot('hide',now);
+      else if(bot.state==='fall'&&el>bot.dur){setBot('hide',now);bot.dur=500}}
     bot.y+=(bot.ty-bot.y)*Math.min(1,dt*(bot.ty>bot.y?14:18));
     if(bot.state==='hide')bot.x+=(bot.tx-bot.x)*Math.min(1,dt*1.6);
     bot.g.position.set(bot.x,bot.y,botZ());
@@ -333,6 +335,8 @@ renderer.setAnimationLoop((t,frame)=>{
     let lean=0;const st=(now-bot.stT)/1000;
     if(bot.state==='throw')lean=Math.sin(Math.min(1,st/.25)*Math.PI)*.35;
     if(now-bot.hurtT<350)lean=-Math.sin((now-bot.hurtT)/350*Math.PI)*.4;
+    if(bot.state==='fall'&&now>=replayUntil){const k=st;   // cae de espaldas, se queda un rato y vuelve a subir
+      if(k<.45){lean=-Math.min(1,k/.35)*1.35;bot.ty=UP-.02}else if(k<1.6){lean=-1.35;bot.ty=DOWN}else{lean=-1.35*Math.max(0,1-(k-1.6)/.5);bot.ty=DOWN}}
     if(bot.dead)lean=Math.min(1,(now-bot.hurtT)/500)*-1.2;
     bot.body.rotation.x=lean;
     // la albóndiga girando en la honda mientras apunta
@@ -348,16 +352,16 @@ renderer.setAnimationLoop((t,frame)=>{
     const nSub=Math.max(1,Math.ceil(2.6*dt/.008)),sdt=dt/nSub;
     for(let sub=0;sub<nSub;sub++)for(const b of balls.slice()){
       b.v.y-=(b.from==='me'?.25:1.1)*sdt;b.p.addScaledVector(b.v,sdt);b.m.position.copy(b.p);b.m.rotation.x+=sdt*14;b.m.rotation.z+=sdt*9;
-      if(b.p.y<hAt(b.p.x,b.p.z)||b.p.y<0){window.__lastWall=b.p.toArray().map(v=>+v.toFixed(3));emit(b.p,14,0x9b1a12,.4);emit(b.p,6,0x6a3519,.3,.004);stain(b.p);sWall();killBall(b);continue}
+      if(b.p.y<hAt(b.p.x,b.p.z)||b.p.y<0){emit(b.p,14,0x9b1a12,.4);emit(b.p,6,0x6a3519,.3,.004);stain(b.p);sWall();killBall(b);continue}
       if(b.from==='me'&&!bot.dead&&bot.y>DOWN*.4){const bull=b.p.distanceTo(botFront())<.017,hh=b.p.distanceTo(botHead())<.032,tb=b.p.distanceTo(botTorso())<.045;
         if(bull||hh||tb){const dmg=bull?3:hh?2:1;bot.hp-=dmg;bot.hurtT=now;emit(b.p,24,0xb3170f,.55);emit(b.p,10,0x6a3519,.4,.004);sSplat(.5);sOuch();vib(40);
           if(bull)replay();else popAt(hh?'¡En la cara! -2':'-1',b.p,'#ffd27a');$('botBar').style.width=Math.max(0,bot.hp/BOT_HP*100)+'%';killBall(b);
-          if(bot.hp<=0){bot.dead=true;bot.ty=DOWN*.3;sCrowd(.45,2.5);setTimeout(()=>{banner('¡Ganaste!','',1800);endGame(true)},bull?4200:0)}else{setBot('duck',now)}continue}}
+          if(bot.hp<=0){bot.dead=true;bot.ty=DOWN*.3;sCrowd(.45,2.5);setTimeout(()=>{banner('¡Ganaste!','',1800);endGame(true)},bull?4200:0)}else if(bull){setBot('fall',now);setTimeout(()=>{if(phase==='play')banner('¡Se levanta!','Ahí viene otra vez',1400)},5600)}else{setBot('duck',now)}continue}}
       if(b.from==='bot'){const d=b.p.distanceTo(camL);
         if(d<.075){killBall(b);if(phase==='play'){myHp--;hearts();screenSplat();sSplat(.8);vib([90,40,140]);if(myHp<=0){banner('¡Te dieron!','',1800);endGame(false)}else banner('¡Te dieron!','',900)}continue}
         tmpV.copy(b.target).sub(b.start);const along=tmpV.dot(tmpV.clone().copy(b.p).sub(b.start))/tmpV.lengthSq();
         if(along>1.25){killBall(b);sWhiz();if(phase==='play')banner('¡Esquivaste!','',800);continue}}
-      if(now-b.t0>4000||b.p.length()>4)killBall(b)}
+      b.age=(b.age||0)+sdt;if(b.age>4||b.p.length()>4)killBall(b)}
   }
   stepParts(now,dt);
   renderer.render(scene,camera);
