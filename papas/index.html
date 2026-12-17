@@ -302,16 +302,20 @@ function soloBot(){clearInterval(soloT);soloT=setInterval(()=>{if(phase!=='fight
   ammo.op--;hud();if(Math.random()<.35){gotHit({kind:'head'});score.op++;hud()}checkEnd()},3200)}
 
 // detectar la cara del amigo
-const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.45});
+const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.3});
 async function detect(){
   if(detecting||!faceapi||phase!=='fight'||cam.readyState<2)return;detecting=true;
-  try{const r=await faceapi.detectSingleFace(cam,detOpts());faceBox=r?toScreen(r.box):null;lastDet=performance.now()}catch(e){}
+  try{const r=await faceapi.detectSingleFace(cam,detOpts());if(r){faceBox=toScreen(r.box);lastDet=performance.now()}}catch(e){}
   detecting=false;
 }
 function toScreen(b){ // de pixeles del video a pixeles de pantalla (object-fit: cover)
   const vw=cam.videoWidth,vh=cam.videoHeight,W=innerWidth,H=innerHeight,s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
   return {x:b.x*s+ox,y:b.y*s+oy,w:b.width*s,h:b.height*s}}
-function drawFace(){const f=$('face');const fresh=faceBox&&performance.now()-lastDet<600;show('face',!!fresh&&phase==='fight');
+let faceSeen=null;
+function faceTip(seen){if(phase!=='fight'||ammo.me<=0||seen===faceSeen)return;faceSeen=seen;
+  if(!faceapi)tip('No se pudo cargar el detector de caras. Recarga la página.');
+  else tip(seen?'¡Te veo! Jala la papa y apunta al cuadro amarillo':'Busca la cara de tu amigo con la cámara');}
+function drawFace(){const f=$('face');const fresh=faceBox&&performance.now()-lastDet<900;faceTip(!!fresh);show('face',!!fresh&&phase==='fight');
   if(fresh){f.style.left=faceBox.x+'px';f.style.top=faceBox.y+'px';f.style.width=faceBox.w+'px';f.style.height=faceBox.h+'px'}}
 
 // lanzar con el dedo
@@ -323,7 +327,7 @@ function orient(o,ang){o.quaternion.copy(camera.quaternion).multiply(new THREE.Q
 function loadFry(){if(loaded){scene.remove(loaded);loaded=null}if(phase!=='fight'||ammo.me<=0)return;
   loaded=FRY.clone();loaded.scale.setScalar(1.35);scene.add(loaded);placeLoaded(0,0)}
 function placeLoaded(dx,dy){const a=anchor();loaded.position.copy(sToW(a.x+dx*.35,a.y+dy*.35,.32));orient(loaded,(dx||dy)?Math.atan2(dy,-dx):Math.PI/2)}
-function aimPoint(dx,dy){const a=anchor(),k=2.6;return {x:Math.max(10,Math.min(innerWidth-10,a.x-dx*k)),y:Math.max(60,Math.min(innerHeight*.8,a.y-dy*k))}}
+function aimPoint(dx,dy){const a=anchor(),k=2.2;return {x:Math.max(10,Math.min(innerWidth-10,a.x-dx*k)),y:Math.max(60,Math.min(innerHeight*.8,a.y-dy*k))}}
 canvas.addEventListener('pointerdown',e=>{
   if(phase==='grab'){grabAt(e.clientX,e.clientY);return}
   if(phase!=='fight')return;
@@ -340,7 +344,11 @@ canvas.addEventListener('pointermove',e=>{if(!pull||phase!=='fight'||!loaded)ret
 function release(){if(!pull)return;const p=pull;pull=null;show('aim',false);show('cross',false);
   if(phase!=='fight'||!loaded)return;
   if(!p.dy||p.dy<30){placeLoaded(0,0);return}       // muy poquito: no dispara
-  const t=aimPoint(p.dx,p.dy);throwFry(t.x,t.y,Math.hypot(p.dx,p.dy))}
+  let t=aimPoint(p.dx,p.dy);const b=liveFace();
+  if(b){const fx0=b.x+b.w/2,fy0=b.y+b.h*.05,d=Math.hypot(t.x-fx0,t.y-fy0),R=Math.max(110,b.w*1.3);
+    if(d<R){const pullIn=d<R*.8?1:.7;t={x:t.x+(fx0-t.x)*pullIn+(Math.random()-.5)*b.w*.15,y:t.y+(fy0-t.y)*pullIn}}}
+  throwFry(t.x,t.y,Math.hypot(p.dx,p.dy))}
+function liveFace(){return faceBox&&performance.now()-lastDet<1500?faceBox:null}
 canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function grabAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);ray.params.Line={threshold:.02};
@@ -357,9 +365,9 @@ function throwFry(tx,ty,power){
   setTimeout(loadFry,350);
 }
 function landFry(fl){
-  const x=fl.tx,y=fl.ty,b=faceBox&&performance.now()-lastDet<700?faceBox:null;
+  const x=fl.tx,y=fl.ty,b=liveFace();
   let kind='miss';
-  if(b){const inX=x>b.x-b.w*.08&&x<b.x+b.w*1.08,fore=y>b.y-b.h*.45&&y<b.y+b.h*.32,face=y>=b.y+b.h*.32&&y<b.y+b.h*1.05;
+  if(b){const inX=x>b.x-b.w*.15&&x<b.x+b.w*1.15,fore=y>b.y-b.h*.55&&y<b.y+b.h*.45,face=y>=b.y+b.h*.45&&y<b.y+b.h*1.1;
     if(inX&&fore)kind='head';else if(inX&&face)kind='face'}
   if(kind==='miss'){fl.mode='away';fl.t1=performance.now();fx('Fallaste',x,y)}
   else{ // rebota en la cara y cae al piso
