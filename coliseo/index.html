@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gladiadores en el Coliseo</title>
+<meta name="description" content="Demo: un Coliseo romano en miniatura aparece sobre la mesa del restaurante en realidad aumentada, y gladiadores de comida (albóndiga, pizza y cannoli) pelean en la arena hasta que queda uno en pie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b120c;--ink:#fff6e6;--gold:#e9b949;--red:#a3191c;--mute:#d2c2a6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,a.btn{font:700 17px/1 "DM Sans",sans-serif;border:0;border-radius:999px;min-height:54px;padding:0 22px;cursor:pointer;width:100%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.pri{background:var(--gold);color:#2a1a08}
+.sec{background:#fff6e61f;color:var(--ink);border:1px solid #fff6e640}
+.hide{display:none!important}
+input{font:700 28px/1 "DM Sans",sans-serif;text-align:center;letter-spacing:8px;width:100%;min-height:58px;border-radius:16px;border:2px solid #fff6e640;background:#fff6e612;color:var(--ink)}
+input:focus{outline:none;border-color:var(--gold)}
+</style>
+</head>
+<body>
+<canvas id="c" style="position:fixed;inset:0;width:100%;height:100%;display:block"></canvas>
+
+<style>
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:max(22px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 0%,#5a2a12 0%,var(--bg) 62%);overflow:auto}
+.brand{font:900 15px/1 Cinzel,serif;letter-spacing:3px;color:var(--gold)}
+.screen h1{font:900 clamp(40px,12vw,60px)/1 Cinzel,serif;margin:10px 0 0}
+.screen h1 span{color:var(--gold)}
+.lead{font-size:17px;color:#f0e3cb;margin:12px 0 0;max-width:32ch}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute)}
+.tag{font-size:13px;background:var(--red);color:#fff;border-radius:6px;padding:3px 8px}
+.stack{display:grid;gap:10px}
+.fighters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.fighters div{background:#fff6e612;border-radius:16px;padding:10px;text-align:center;font-size:14px}
+.fighters b{display:block;font:900 15px/1.2 Cinzel,serif;color:var(--gold)}
+.status{text-align:center;color:var(--mute);min-height:1.5em}
+</style>
+<section id="home" class="screen">
+  <div>
+    <div class="row"><span class="brand" id="brand1">VITTORIO'S</span><span class="tag">Demo</span></div>
+    <h1>Gladiadores<br>del <span>Coliseo</span></h1>
+    <p class="lead">El Coliseo aparece sobre tu mesa. Pelea con tu gladiador hasta que quede uno en pie.</p>
+    <div class="fighters">
+      <div><b>Albóndiga</b>Fuerte y pesada</div>
+      <div><b>Pizza</b>Equilibrada</div>
+      <div><b>Cannoli</b>Rápido, lanza larga</div>
+    </div>
+  </div>
+  <div class="stack">
+    <button id="bCreate" class="pri" type="button">Crear pelea</button>
+    <button id="bJoin" class="sec" type="button">Unirme con un código</button>
+    <button id="bSolo" class="sec" type="button">Practicar contra el robot</button>
+    <a id="bIOS" class="btn pri hide" href="#">Abrir en iPhone</a>
+    <div class="status" id="hs">Cargando el Coliseo…</div>
+  </div>
+</section>
+
+<section id="joinS" class="screen hide">
+  <div>
+    <div class="row"><span>Unirme</span><button class="sec back" type="button" style="width:auto;min-height:40px;font-size:14px">Salir</button></div>
+    <p class="lead" style="margin-top:24px">Escribe el número que sale en el teléfono de tu amigo</p>
+    <div style="margin-top:14px"><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Código de la pelea"></div>
+  </div>
+  <div class="stack"><div class="status" id="js"></div><button id="bGo" class="pri" type="button">Entrar y apuntar a la mesa</button></div>
+</section>
+
+<style>
+#ov{position:fixed;inset:0;z-index:10;pointer-events:none}
+#ov.off{display:none}
+.tap{pointer-events:auto}
+#banner{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:900 clamp(34px,10vw,56px)/1.05 Cinzel,serif;text-align:center;color:var(--gold);text-shadow:0 4px 0 #000a,0 0 24px #000;width:94%}
+#banner small{display:block;font:700 18px/1.3 "DM Sans",sans-serif;color:var(--ink);margin-top:10px}
+#tip{position:absolute;left:50%;top:max(70px,calc(env(safe-area-inset-top) + 60px));transform:translateX(-50%);background:#1b120ce6;border-radius:14px;padding:9px 14px;font-size:15px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+#panel{position:absolute;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));margin:0 auto;max-width:420px;background:#1b120ceb;border-radius:20px;padding:14px;text-align:center}
+#panel .code{font:900 44px/1 Cinzel,serif;letter-spacing:8px;color:var(--gold)}
+#qr{background:#fff;border-radius:12px;padding:8px;width:130px;margin:8px auto}
+#qr svg{display:block;width:100%;height:auto}
+#pStat{color:var(--mute);margin:6px 0 10px}
+#exit{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));width:auto;min-height:40px;padding:0 14px;font-size:14px}
+#bars{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:grid;gap:6px;width:min(220px,55vw)}
+.bar{background:#1b120cd9;border-radius:10px;padding:5px 8px;font-size:13px}
+.bar i{display:block;height:7px;border-radius:5px;background:#fff6e622;margin-top:3px;overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--c);transition:width .2s}
+/* controles */
+#joy{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#1b120c99;border:2px solid #fff6e655}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--gold);box-shadow:0 4px 10px #0008}
+#btns{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:170px;height:150px}
+.act{position:absolute;border-radius:50%;border:0;font:700 14px/1.1 "DM Sans",sans-serif;color:#fff;width:auto;min-height:0;padding:0;box-shadow:0 5px 0 #0007}
+.act:active{transform:translateY(3px);box-shadow:0 2px 0 #0007}
+#bAtk{right:0;bottom:0;width:92px;height:92px;background:#b8241f;font-size:16px}
+#bDef{right:100px;bottom:0;width:66px;height:66px;background:#2f6fa8}
+#bSp{right:16px;bottom:100px;width:62px;height:62px;background:#7d4cc2}
+#bSp[disabled]{opacity:.45}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1b120ce6;text-align:center;padding:22px}
+#over .big{font:900 clamp(38px,11vw,58px)/1.05 Cinzel,serif;color:var(--gold);margin:0}
+#over .sub{font-size:18px;margin:14px 0 22px;color:#f0e3cb}
+.pop{position:absolute;font:900 22px/1 Cinzel,serif;text-shadow:0 3px 0 #000a;transform:translate(-50%,-50%);animation:up .8s ease-out forwards;white-space:nowrap;color:#fff}
+@keyframes up{from{opacity:1;transform:translate(-50%,-50%) scale(.8)}20%{transform:translate(-50%,-70%) scale(1.2)}to{opacity:0;transform:translate(-50%,-150%) scale(1)}}
+</style>
+<div id="ov" class="off">
+  <div id="bars" class="hide"></div>
+  <div id="panel" class="hide">
+    <div id="hostBits"><div style="color:var(--mute)">Que tus amigos escaneen el código (hasta 3 jugadores)</div><div id="qr"></div><div class="code" id="code"></div></div>
+    <div id="pStat"></div>
+    <button id="bStart" class="pri tap hide" type="button">¡Que empiece la pelea!</button>
+  </div>
+  <div id="banner"></div>
+  <div id="tip" class="hide"></div>
+  <button id="exit" class="sec tap" type="button">Salir</button>
+  <div id="joy" class="tap hide"><div id="knob"></div></div>
+  <div id="btns" class="hide">
+    <button id="bAtk" class="act tap" type="button">Atacar</button>
+    <button id="bDef" class="act tap" type="button">Escudo</button>
+    <button id="bSp" class="act tap" type="button">Giro</button>
+  </div>
+  <div id="over" class="hide tap"><div>
+    <p class="big" id="oT"></p><p class="sub" id="oS"></p>
+    <div class="stack" style="max-width:360px;margin:0 auto"><button id="bAgain" class="pri" type="button">Otra pelea</button><button id="bHome" class="sec" type="button">Salir</button></div>
+  </div></div>
+</div>
+
+<script src="./lib/mqtt.min.js"></script>
+<script src="./lib/qrcode.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const RESTAURANT="VITTORIO'S";   // nombre del restaurante en los carteles
+const $=id=>document.getElementById(id);
+const show=(id,on=true)=>$(id).classList.toggle('hide',!on);
+const me=Math.random().toString(36).slice(2,8);
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const COL_D=.5;   // diámetro del Coliseo en metros
+// gladiadores: vida, velocidad, daño, alcance, color
+const FIGHTERS=[
+  {key:'albondiga',name:'Albóndiga',f:'modelos/albondiga.glb',hp:130,spd:.075,dmg:13,reach:.05,col:'#e0473b'},
+  {key:'pizza',name:'Pizza',f:'modelos/pizza.glb',hp:105,spd:.09,dmg:11,reach:.052,col:'#3d8bd9'},
+  {key:'cannoli',name:'Cannoli',f:'modelos/cannoli.glb',hp:90,spd:.105,dmg:10,reach:.064,col:'#e9b949'}];
+$('brand1').textContent=RESTAURANT;
+
+/* ---------- sonidos ---------- */
+let actx;const ac=()=>actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+function tone(f0,f1,dur,vol,type='sine',delay=0){try{const a=ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function noise(dur,f,vol,q=1,f2){try{const a=ac(),t=a.currentTime,n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.setValueAtTime(f,t);if(f2)bp.frequency.exponentialRampToValueAtTime(f2,t+dur);bp.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.25);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.buffer=b;n.connect(bp).connect(g).connect(a.destination);n.start(t)}catch(e){}}
+const sClang=()=>{[2400,3600,5200].forEach((f,i)=>tone(f,f*.98,.25-i*.05,.09,'triangle'));noise(.08,3000,.2,2)};
+const sWhoosh=()=>noise(.22,500,.35,1.5,1800);
+const sHit=()=>{tone(160,60,.18,.45);noise(.12,800,.4,1)};
+const sCrowd=(v=.25,d=1.6)=>noise(d,700,v,.4,1100);
+const sFanfare=()=>{[[523,0],[659,.15],[784,.3],[1046,.45]].forEach(([f,d])=>tone(f,f,.35,.15,'sawtooth',d))};
+const sKO=()=>{tone(400,90,.7,.25,'sawtooth');sCrowd(.35,2.2)};
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ---------- 3D ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.01,20);
+scene.add(new THREE.HemisphereLight(0xfff3dc,0x553322,1.1));
+const table=new THREE.Group();scene.add(table);table.visible=false;
+const sun=new THREE.DirectionalLight(0xfff0d6,1.8);sun.position.set(.35,.9,.45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-.4,right:.4,top:.4,bottom:-.4,near:.1,far:3});sun.shadow.bias=-.0004;table.add(sun);table.add(sun.target);
+const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.ShadowMaterial({opacity:.32}));shadowPlane.rotation.x=-Math.PI/2;shadowPlane.receiveShadow=true;table.add(shadowPlane);
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.12,.14,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xe9b949}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+const gl=new GLTFLoader();
+const loadGLB=f=>new Promise(res=>gl.load(f,g=>res(g.scene),undefined,()=>res(null)));
+
+/* letreros con el nombre del restaurante */
+function signTex(text,bg,fg,w=1024,h=256,border=true){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');
+  if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}if(border&&bg){x.strokeStyle='#e9b949';x.lineWidth=h*.06;x.strokeRect(h*.06,h*.06,w-h*.12,h-h*.12)}
+  x.fillStyle=fg;x.font=`900 ${Math.round(h*.52)}px Cinzel, Georgia, serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h*.54);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+
+const arena=new THREE.Group();table.add(arena);
+let floorY=.02,rx=.1,rz=.075;
+const ready=(async()=>{
+  try{await document.fonts.load('900 40px Cinzel')}catch(e){}
+  const col=await loadGLB('modelos/coliseo.glb');
+  if(col){col.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+    const b=new THREE.Box3().setFromObject(col),sz=b.getSize(new THREE.Vector3());col.scale.setScalar(COL_D/Math.max(sz.x,sz.z));
+    const b2=new THREE.Box3().setFromObject(col),c=b2.getCenter(new THREE.Vector3());col.position.set(-c.x,-b2.min.y,-c.z);arena.add(col);col.updateMatrixWorld(true);
+    // buscar el piso de arena y su tamaño disparando rayos hacia abajo
+    const rc=new THREE.Raycaster(),top=(b2.max.y-b2.min.y)+.1,down=new THREE.Vector3(0,-1,0);
+    const hitY=(x,z)=>{rc.set(new THREE.Vector3(x,top,z),down);const h=rc.intersectObject(col,true);return h.length?h[0].point.y:null};
+    const y0=hitY(0,0);if(y0!==null)floorY=y0;
+    const edge=(dx,dz)=>{for(let r=.02;r<COL_D/2;r+=.004){const y=hitY(dx*r,dz*r);if(y===null||y>floorY+.012)return r-.008}return COL_D*.2};
+    rx=Math.max(.06,(edge(1,0)+edge(-1,0))/2*.92);rz=Math.max(.045,(edge(0,1)+edge(0,-1))/2*.92);
+    const wallTop=b2.max.y-b2.min.y;
+    // estandartes alrededor y el nombre pintado en la arena
+    const bt=signTex(RESTAURANT,'#a3191c','#f3d27a',512,1024,true);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,R=COL_D/2*1.005;const p=new THREE.Mesh(new THREE.PlaneGeometry(.035,.07),new THREE.MeshStandardMaterial({map:signTex(RESTAURANT,'#a3191c','#f3d27a',1024,256,true),side:THREE.DoubleSide,roughness:.8}));
+      p.material.map.rotation=0;p.position.set(Math.sin(a)*R*(sz.x>=sz.z?1:sz.x/sz.z),wallTop*.62,Math.cos(a)*R*(sz.z>sz.x?1:sz.z/sz.x));p.rotation.y=a;arena.add(p)}
+    const floorSign=new THREE.Mesh(new THREE.PlaneGeometry(rx*1.4,rx*.35),new THREE.MeshBasicMaterial({map:signTex(RESTAURANT,null,'#7a4a1c',1024,256,false),transparent:true,opacity:.55,depthWrite:false}));
+    floorSign.rotation.x=-Math.PI/2;floorSign.position.y=floorY+.0008;arena.add(floorSign);
+    const big=new THREE.Mesh(new THREE.PlaneGeometry(.22,.055),new THREE.MeshStandardMaterial({map:signTex(RESTAURANT,'#a3191c','#f3d27a'),side:THREE.DoubleSide,roughness:.7}));
+    big.position.set(0,wallTop+.05,-COL_D/2*.9);arena.add(big);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,.05,8),new THREE.MeshStandardMaterial({color:0x6b4a2a}));pole.position.set(0,wallTop+.015,-COL_D/2*.9);arena.add(pole);arena.userData.sign=big;
+  }else{const g=new THREE.Mesh(new THREE.CylinderGeometry(COL_D/2,COL_D/2,.06,64,1,true),new THREE.MeshStandardMaterial({color:0xd9c7a3,side:THREE.DoubleSide}));g.position.y=.03;arena.add(g)}
+  for(const F of FIGHTERS){const m=await loadGLB(F.f);F.model=m;if(m){m.traverse(x=>{if(x.isMesh){x.castShadow=true}});const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new THREE.Vector3());m.scale.setScalar(.068/sz.y);
+    const b2=new THREE.Box3().setFromObject(m),c=b2.getCenter(new THREE.Vector3());m.position.set(-c.x,-b2.min.y,-c.z)}}
+})();
+
+/* ---------- partículas (salsa y chispas) ---------- */
+const MAXP=220,parts=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshStandardMaterial({roughness:.3}),MAXP);parts.frustumCulled=false;arena.add(parts);
+const P=Array.from({length:MAXP},()=>({alive:false,pos:new THREE.Vector3(),v:new THREE.Vector3(),col:new THREE.Color(),s:0}));let pn=0;parts.setColorAt(0,new THREE.Color());
+function emit(pos,n,col,spd=.5,size=.0025){for(let i=0;i<n;i++){const p=P[pn];pn=(pn+1)%MAXP;p.alive=true;p.pos.copy(pos);p.v.set((Math.random()-.5)*spd,Math.random()*spd*.9+.15,(Math.random()-.5)*spd);p.col.set(col);p.s=size*(.5+Math.random());p.t0=performance.now()}}
+const tm=new THREE.Matrix4(),tq=new THREE.Quaternion(),ts=new THREE.Vector3();
+function stepParts(now,dt){for(let i=0;i<MAXP;i++){const p=P[i];if(p.alive){p.v.y-=1.6*dt;p.pos.addScaledVector(p.v,dt);if(p.pos.y<floorY||now-p.t0>900)p.alive=false}
+  const s=p.alive?p.s:0;tm.compose(p.pos,tq,ts.set(s,s,s));parts.setMatrixAt(i,tm);parts.setColorAt(i,p.col)}parts.instanceMatrix.needsUpdate=true;parts.instanceColor.needsUpdate=true}
+
+/* ---------- gladiadores ---------- */
+const fighters=[];   // {id, F, g (grupo), body, x,z,ry, hp, alive, act, actT, block, isMe, isBot, remote}
+function barEl(f){const d=document.createElement('div');d.className='bar';d.style.setProperty('--c',f.F.col);const n=document.createElement('span');n.textContent=f.label;d.appendChild(n);const i=document.createElement('i');const b=document.createElement('b');i.appendChild(b);d.appendChild(i);$('bars').appendChild(d);f.barB=b;f.barD=d}
+function makeFighter(id,fi,label,opts={}){const F=FIGHTERS[fi];const g=new THREE.Group();const body=new THREE.Group();g.add(body);
+  if(F.model)body.add(F.model.clone(true));else{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.016,.025,4,12),new THREE.MeshStandardMaterial({color:F.col}));m.position.y=.03;m.castShadow=true;body.add(m)}
+  // anillo de color en el piso para saber quién es quién
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.02,.026,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:F.col,transparent:true,opacity:opts.isMe?.95:.6}));ring.position.y=.0012;g.add(ring);
+  // escudo de energía al defender
+  const sh=new THREE.Mesh(new THREE.SphereGeometry(.036,24,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0x7fc3ff,transparent:true,opacity:.28,depthWrite:false}));sh.visible=false;g.add(sh);
+  arena.add(g);const f={id,F,fi,g,body,sh,label,x:0,z:0,ry:0,hp:F.hp,maxhp:F.hp,alive:true,act:null,actT:0,block:false,lastAtk:0,lastSp:-9999,kx:0,kz:0,...opts};barEl(f);fighters.push(f);return f}
+function placeStart(){const n=fighters.length;fighters.forEach((f,i)=>{const a=i/n*Math.PI*2+Math.PI/2;f.x=Math.cos(a)*rx*.65;f.z=Math.sin(a)*rz*.65;f.ry=Math.atan2(-f.x,-f.z);f.hp=f.maxhp;f.alive=true;f.act=null;f.body.rotation.set(0,0,0);f.g.visible=true})}
+function clampArena(f){const k=(f.x*f.x)/(rx*rx)+(f.z*f.z)/(rz*rz);if(k>1){const s=1/Math.sqrt(k);f.x*=s;f.z*=s;f.kx*=-.3;f.kz*=-.3}}
+function updBars(){for(const f of fighters){f.barB.style.width=Math.max(0,f.hp/f.maxhp*100)+'%';f.barD.style.opacity=f.alive?1:.45}}
+
+/* ---------- red ---------- */
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+let client=null,room=null,isHost=false,solo=false,code='',players=[me],readySet=new Set();
+function connect(c){return new Promise((res,rej)=>{let bi=0;const tryOne=()=>{const cl=mqtt.connect(BROKERS[bi],{clientId:'cg_'+me+'_'+bi,clean:true,connectTimeout:6000,reconnectPeriod:2000});
+  const t=setTimeout(()=>{cl.end(true);if(++bi<BROKERS.length)tryOne();else rej()},7000);
+  cl.on('connect',()=>{clearTimeout(t);client=cl;room='coliseo/v1/'+c;cl.subscribe(room);cl.on('message',(tp,m)=>{try{const d=JSON.parse(m);if(d.from!==me)onMsg(d)}catch(e){}});res()});cl.on('error',()=>{})};tryOne()})}
+function send(d){d.from=me;if(!solo&&client)client.publish(room,JSON.stringify(d))}
+
+/* ---------- estado del juego ---------- */
+let phase='home',placed=false,meF=null,session=null,hitSrc=null;
+function banner(t,sub='',ms=1500){$('banner').innerHTML='';const s=document.createElement('span');s.textContent=t;$('banner').appendChild(s);if(sub){const m=document.createElement('small');m.textContent=sub;$('banner').appendChild(m)}clearTimeout(banner.t);if(ms)banner.t=setTimeout(()=>$('banner').innerHTML='',ms)}
+function tip(t){$('tip').textContent=t;show('tip',!!t)}
+function panel(t){$('pStat').textContent=t}
+const xrCam=()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera;
+function pop(t,f,color='#fff'){const v=new THREE.Vector3();f.g.getWorldPosition(v);v.y+=.075;v.project(xrCam());const e=document.createElement('div');e.className='pop';e.textContent=t;e.style.color=color;
+  e.style.left=Math.max(50,Math.min(innerWidth-50,(v.x+1)/2*innerWidth))+'px';e.style.top=(1-v.y)/2*innerHeight+'px';$('ov').appendChild(e);setTimeout(()=>e.remove(),850)}
+
+function onMsg(d){
+  if(d.t==='hello'&&isHost){if(!players.includes(d.from)&&players.length<3)players.push(d.from);send({t:'roster',players});lobby()}
+  else if(d.t==='roster'){players=d.players;lobby()}
+  else if(d.t==='ready'){readySet.add(d.from);lobby()}
+  else if(d.t==='start'){startFight(d.players)}
+  else if(d.t==='st'){const f=fighters.find(x=>x.id===d.from);if(f){f.tx=d.x;f.tz=d.z;f.ry=d.ry;f.hp=d.hp;f.act=d.a?d.a:f.act;if(d.a){f.actT=performance.now()}f.block=d.b;if(d.hp<=0&&f.alive)knockOut(f);updBars()}}
+  else if(d.t==='hit'&&d.to===me&&meF&&meF.alive){takeHit(meF,d.dmg,d.kx,d.kz,fighters.find(x=>x.id===d.from))}
+  else if(d.t==='end'){endFight(d.winner)}
+}
+function lobby(){if(solo||phase!=='lobby')return;const n=players.length,r=readySet.size+(placed?1:0);
+  if(!placed){panel('Apunta a la mesa y toca el círculo dorado para poner el Coliseo.');return}
+  if(isHost){if(n>1&&r>=n){panel(n+' gladiadores listos.');show('bStart')}else panel(n===1?'Esperando gladiadores…':'Esperando que todos pongan su Coliseo ('+r+'/'+n+')')}
+  else panel('Listo. Esperando que empiece la pelea…')}
+
+/* ---------- realidad aumentada ---------- */
+async function startAR(){
+  try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('ov')}})}
+  catch(e){$('hs').textContent='No se pudo abrir la cámara. Revisa el permiso e inténtalo otra vez.';return false}
+  renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);
+  $('ov').classList.remove('off');show('home',false);show('joinS',false);placed=false;table.visible=false;ac();
+  const viewer=await session.requestReferenceSpace('viewer');hitSrc=await session.requestHitTestSource({space:viewer});
+  session.addEventListener('end',()=>location.href=location.pathname);return true}
+async function hostFlow(){isHost=true;code=String(1000+Math.floor(Math.random()*9000));if(!await startAR())return;phase='lobby';show('panel');show('hostBits');$('code').textContent=code;
+  const u=new URL(location.href);u.search='?sala='+code;u.hash='';const q=qrcode(0,'M');q.addData(u.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:2});
+  panel('Conectando…');try{await connect(code);lobby()}catch(e){panel('No se pudo conectar. Revisa el internet.')}}
+async function joinFlow(c){if(!/^\d{4}$/.test(c)){$('js').textContent='El código tiene 4 números.';return}code=c;if(!await startAR())return;phase='lobby';show('panel');show('hostBits',false);panel('Conectando…');
+  try{await connect(c);send({t:'hello'});lobby()}catch(e){panel('No se pudo conectar. Revisa el internet.')}}
+async function soloFlow(){solo=true;isHost=true;if(!await startAR())return;phase='lobby';show('panel');show('hostBits',false);panel('Apunta a la mesa y toca el círculo dorado para poner el Coliseo.')}
+$('bCreate').onclick=hostFlow;$('bSolo').onclick=soloFlow;
+$('bJoin').onclick=()=>{show('home',false);show('joinS');$('codeIn').focus()};$('bGo').onclick=()=>joinFlow($('codeIn').value.trim());
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>location.href=location.pathname);
+$('exit').onclick=$('bHome').onclick=()=>{if(session)session.end();else location.href=location.pathname};
+$('bStart').onclick=()=>{send({t:'start',players});startFight(players)};
+$('bAgain').onclick=()=>{if(solo)startFight(null);else if(isHost){send({t:'start',players});startFight(players)}else $('oS').textContent='Esperando que tu amigo empiece otra…'};
+$('ov').addEventListener('beforexrselect',e=>{if(e.target.closest('.tap'))e.preventDefault()});
+const ctrl=renderer.xr.getController(0);scene.add(ctrl);
+ctrl.addEventListener('select',()=>{if(!placed&&reticle.visible)placeArena()});
+function placeArena(){table.position.setFromMatrixPosition(reticle.matrix);const cp=new THREE.Vector3();xrCam().getWorldPosition(cp);
+  table.rotation.y=Math.atan2(cp.x-table.position.x,cp.z-table.position.z);table.visible=true;placed=true;reticle.visible=false;sCrowd(.3,2);
+  table.scale.setScalar(.001);const t0=performance.now();const grow=()=>{const t=Math.min(1,(performance.now()-t0)/700);table.scale.setScalar(Math.max(.001,1-(1-t)**3+Math.sin(t*Math.PI)*.06));if(t<1)requestAnimationFrame(grow)};grow();
+  if(solo){setTimeout(()=>startFight(null),900);return}send({t:'ready'});lobby()}
+
+/* ---------- pelea ---------- */
+function startFight(list){
+  fighters.forEach(f=>arena.remove(f.g));fighters.length=0;$('bars').innerHTML='';
+  if(solo||!list){meF=makeFighter(me,0,'Tú · Albóndiga',{isMe:true});makeFighter('bot1',1,'Robot · Pizza',{isBot:true});makeFighter('bot2',2,'Robot · Cannoli',{isBot:true})}
+  else list.forEach((id,i)=>{const f=makeFighter(id,i%3,(id===me?'Tú · ':'Amigo · ')+FIGHTERS[i%3].name,{isMe:id===me,remote:id!==me});if(id===me)meF=f});
+  placeStart();updBars();phase='fight';show('panel',false);show('over',false);show('bars');show('joy');show('btns');tip('');
+  banner('¡Que empiece la pelea!','Mueve con la palanca · Atacar · Escudo · Giro',2000);sFanfare();sCrowd(.35,2.5);
+}
+function knockOut(f){f.alive=false;f.hp=0;f.koT=performance.now();sKO();pop('K.O.',f,'#e9b949');updBars();if(f.isMe){vib([120,60,200]);banner('¡Caíste!','',1600)}checkEnd()}
+function checkEnd(){if(phase!=='fight')return;if(!isHost&&!solo)return;const alive=fighters.filter(f=>f.alive);if(alive.length<=1){const w=alive[0]?alive[0].id:null;send({t:'end',winner:w});setTimeout(()=>endFight(w),1200)}}
+function endFight(winner){if(phase==='over')return;phase='over';show('joy',false);show('btns',false);
+  const w=fighters.find(f=>f.id===winner);const iWon=winner===me;
+  $('oT').textContent=iWon?'¡Pulgar arriba!':'Pulgar abajo…';$('oS').textContent=iWon?'El emperador te declara campeón del Coliseo de '+RESTAURANT:(w?'Ganó '+w.label.split(' · ')[0]+' con '+w.F.name:'Nadie quedó en pie');
+  show('over');if(iWon){sFanfare();sCrowd(.45,3);vib([60,40,60,40,150])}else sCrowd(.2,1.5)}
+// el golpe
+function attack(f,special=false){const now=performance.now();if(!f.alive||phase!=='fight')return;
+  if(special){if(now-f.lastSp<6000)return;f.lastSp=now}else{if(now-f.lastAtk<420)return;f.lastAtk=now}
+  f.act=special?'spin':'atk';f.actT=now;sWhoosh();
+  setTimeout(()=>{if(!f.alive)return;for(const o of fighters){if(o===f||!o.alive)continue;const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz);const reach=special?f.F.reach*1.25:f.F.reach;if(d>reach)continue;
+      if(!special){const fwdx=Math.sin(f.ry),fwdz=Math.cos(f.ry);if((dx*fwdx+dz*fwdz)/(d||1)<.35)continue}
+      const dmg=special?Math.round(f.F.dmg*1.9):f.F.dmg,kb=special?.07:.045,kx=dx/(d||1)*kb,kz=dz/(d||1)*kb;
+      if(o.remote)send({t:'hit',to:o.id,dmg,kx,kz});else takeHit(o,dmg,kx,kz,f)}},special?180:120);
+  if(f.isMe)sendState(true)}
+function takeHit(o,dmg,kx,kz,from){if(!o.alive)return;const blocked=o.block;const real=blocked?Math.ceil(dmg*.2):dmg;o.hp-=real;o.kx+=kx*(blocked?.4:1);o.kz+=kz*(blocked?.4:1);o.hurtT=performance.now();
+  if(blocked){sClang();pop('¡Bloqueo!',o,'#7fc3ff')}else{sHit();sClang();pop('-'+real,o,'#ff8a7a')}
+  const p=new THREE.Vector3(o.x,floorY+.035,o.z);emit(p,blocked?8:18,blocked?0xfff1a8:0xc8141c,.45);emit(p,6,0xffd24a,.6,.0015);
+  if(o.isMe){vib(blocked?25:70);if(o.hp<=0){o.hp=0;sendState(true);knockOut(o)}else sendState(true)}else if(!o.remote&&o.hp<=0)knockOut(o);
+  updBars()}
+
+/* ---------- controles ---------- */
+let joy={x:0,y:0,id:null};
+{const J=$('joy'),K=$('knob');const set=(e)=>{const r=J.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=r.width/2-14,L=Math.hypot(dx,dy);if(L>m){dx*=m/L;dy*=m/L}joy.x=dx/m;joy.y=dy/m;K.style.transform=`translate(${dx}px,${dy}px)`};
+ J.addEventListener('pointerdown',e=>{joy.id=e.pointerId;J.setPointerCapture(e.pointerId);set(e)});J.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)set(e)});
+ const end=e=>{if(e.pointerId!==joy.id)return;joy={x:0,y:0,id:null};K.style.transform=''};J.addEventListener('pointerup',end);J.addEventListener('pointercancel',end)}
+$('bAtk').addEventListener('pointerdown',()=>meF&&attack(meF));
+$('bSp').addEventListener('pointerdown',()=>meF&&attack(meF,true));
+$('bDef').addEventListener('pointerdown',()=>{if(meF){meF.block=true;sendState(true)}});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('bDef').addEventListener(ev,()=>{if(meF){meF.block=false;sendState(true)}}));
+let lastSend=0;function sendState(force){if(solo||!meF)return;const now=performance.now();if(!force&&now-lastSend<80)return;lastSend=now;
+  send({t:'st',x:+meF.x.toFixed(4),z:+meF.z.toFixed(4),ry:+meF.ry.toFixed(3),hp:meF.hp,a:force&&meF.act&&now-meF.actT<60?meF.act:null,b:meF.block})}
+
+/* ---------- robots ---------- */
+function botThink(f,now,dt){if(!f.alive)return;const tgt=fighters.filter(o=>o!==f&&o.alive).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(!tgt)return;
+  const dx=tgt.x-f.x,dz=tgt.z-f.z,d=Math.hypot(dx,dz);f.ry=Math.atan2(dx,dz);f.think=f.think||0;
+  if(now>f.think){f.think=now+300+Math.random()*500;f.block=tgt.act==='atk'&&d<.07&&Math.random()<.45;f.strafe=(Math.random()-.5)*1.2}
+  const want=d>f.F.reach*.85;const s=f.F.spd*(f.block?.4:1)*.85;
+  if(want){f.x+=dx/d*s*dt+(-dz/d)*f.strafe*s*dt*.5;f.z+=dz/d*s*dt+(dx/d)*f.strafe*s*dt*.5}
+  else if(!f.block){if(Math.random()<.025)attack(f,Math.random()<.12)}}
+
+/* ---------- bucle ---------- */
+const clock=new THREE.Clock(),camP=new THREE.Vector3(),camQ=new THREE.Quaternion(),fwd=new THREE.Vector3(),tmpQ2=new THREE.Quaternion();
+renderer.setAnimationLoop((t,frame)=>{
+  const now=performance.now(),dt=Math.min(.05,clock.getDelta());
+  if(frame&&hitSrc&&!placed){const ref=renderer.xr.getReferenceSpace(),res=frame.getHitTestResults(hitSrc);if(res.length){reticle.visible=true;reticle.matrix.fromArray(res[0].getPose(ref).transform.matrix)}else reticle.visible=false}
+  const cam=xrCam();cam.matrixWorld.decompose(camP,camQ,new THREE.Vector3());
+  if(phase==='fight'||phase==='over'){
+    // la palanca mueve relativo a hacia dónde mira el teléfono
+    if(meF&&meF.alive&&(joy.x||joy.y)){fwd.set(0,0,-1).applyQuaternion(camQ);tmpQ2.copy(table.quaternion).invert();fwd.applyQuaternion(tmpQ2);fwd.y=0;fwd.normalize();
+      const rxv=-fwd.z,rzv=fwd.x;const mx=rxv*joy.x+fwd.x*(-joy.y),mz=rzv*joy.x+fwd.z*(-joy.y);const L=Math.min(1,Math.hypot(joy.x,joy.y));
+      const s=meF.F.spd*(meF.block?.4:1)*L;meF.x+=mx/(Math.hypot(mx,mz)||1)*s*dt;meF.z+=mz/(Math.hypot(mx,mz)||1)*s*dt;meF.ry=Math.atan2(mx,mz)}
+    for(const f of fighters){
+      if(f.isBot&&phase==='fight')botThink(f,now,dt);
+      if(f.remote&&f.tx!==undefined){f.x+=(f.tx-f.x)*Math.min(1,dt*12);f.z+=(f.tz-f.z)*Math.min(1,dt*12)}
+      f.x+=f.kx;f.z+=f.kz;f.kx*=.82;f.kz*=.82;clampArena(f);
+      f.g.position.set(f.x,floorY,f.z);
+      let ry=f.ry,bob=0,lean=0,sx=1;const at=(now-f.actT)/1000;
+      if(f.alive){const moving=(f.isMe&&(joy.x||joy.y))||f.isBot;bob=moving?Math.abs(Math.sin(now/90))*.004:0;
+        if(f.act==='atk'&&at<.3){lean=Math.sin(at/.3*Math.PI)*.55;f.g.position.x+=Math.sin(f.ry)*Math.sin(at/.3*Math.PI)*.008;f.g.position.z+=Math.cos(f.ry)*Math.sin(at/.3*Math.PI)*.008}
+        else if(f.act==='spin'&&at<.5){ry+=at/.5*Math.PI*2;bob=.006*Math.sin(at/.5*Math.PI)}else if(at>.5)f.act=null;
+        if(f.hurtT&&now-f.hurtT<180)sx=1+Math.sin((now-f.hurtT)/180*Math.PI)*.15;
+        if(f.block)lean=-.25}
+      else{const k=Math.min(1,(now-f.koT)/450);lean=-Math.PI/2*k}
+      f.body.rotation.set(lean,ry,0,'YXZ');f.body.position.y=bob;f.body.scale.set(sx,1/sx,sx);f.sh.visible=f.block&&f.alive;
+      if(f.isMe&&phase==='fight')sendState(false)}
+    const sp=meF?Math.max(0,6000-(now-meF.lastSp)):0;$('bSp').disabled=sp>0;$('bSp').textContent=sp>0?Math.ceil(sp/1000)+'s':'Giro';
+  }
+  if(arena.userData.sign){arena.userData.sign.lookAt(camP.x,arena.userData.sign.getWorldPosition(new THREE.Vector3()).y,camP.z)}
+  stepParts(now,dt);
+  renderer.render(scene,camera);
+});
+
+/* ---------- arranque ---------- */
+let arOK=false;
+(async()=>{try{arOK=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
+  await ready;
+  if(arOK)$('hs').textContent='';
+  else if(isIOS){['bCreate','bJoin','bSolo'].forEach(id=>show(id,false));const u=new URL(location.href);u.hash='';$('bIOS').href='https://appclip.needle.tools/ar?url='+encodeURIComponent(u.href)+'&returnTo='+encodeURIComponent(u.href);show('bIOS');$('hs').textContent='En iPhone se abre con una tarjetita de "App Clip", sin instalar nada.'}
+  else{['bCreate','bJoin','bSolo'].forEach(id=>$(id).disabled=true);$('hs').textContent='Ábrelo en un teléfono con Chrome (Android) o Safari (iPhone) para jugar sobre tu mesa.'}
+  const sala=new URLSearchParams(location.search).get('sala');if(sala){show('home',false);show('joinS');$('codeIn').value=sala;$('js').textContent='Toca el botón para unirte a la pelea '+sala}
+})();
+addEventListener('resize',()=>{if(!renderer.xr.isPresenting){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
+renderer.setSize(innerWidth,innerHeight,false);
+</script>
+</body>
+</html>
