@@ -102,7 +102,8 @@ input:focus{outline:none;border-color:var(--sun)}
 #banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:12;font:400 clamp(40px,12vw,64px)/1 Anton,sans-serif;text-align:center;color:var(--sun);text-shadow:0 4px 0 #0008,0 0 24px #000a;pointer-events:none;width:92%}
 #banner small{display:block;font:700 18px/1.3 "DM Sans",sans-serif;color:var(--ink);margin-top:10px;text-shadow:0 2px 6px #000}
 #tip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:11;background:#141110e6;border-radius:14px;padding:9px 14px;font-size:15px;text-align:center;width:max-content;max-width:calc(100% - 24px);pointer-events:none}
-#cross{position:fixed;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:9;pointer-events:none}
+#cross{position:fixed;left:50%;top:44%;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:9;pointer-events:none}
+#ammoN{position:fixed;right:14px;bottom:max(70px,calc(env(safe-area-inset-bottom) + 60px));z-index:11;font:400 30px/1 Anton,sans-serif;color:var(--sun);text-shadow:0 2px 0 #0009;pointer-events:none}
 #aim{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 #face{position:fixed;z-index:8;border:3px solid #ffc531;border-radius:16px;pointer-events:none;transition:opacity .15s}
 #face i{position:absolute;left:8%;right:8%;top:-28%;height:42%;border:2px dashed #ffc531cc;border-radius:12px}
@@ -120,6 +121,7 @@ input:focus{outline:none;border-color:var(--sun)}
 <svg id="cross" class="hide" viewBox="0 0 54 54"><circle cx="27" cy="27" r="16" fill="none" stroke="#fff" stroke-width="3"/><circle cx="27" cy="27" r="3" fill="#ffc531"/><path d="M27 2v10M27 42v10M2 27h10M42 27h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
 <svg id="aim" class="hide"><line id="aimL" stroke="#fff" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/><line id="pullL" stroke="#ffc531" stroke-width="3" stroke-linecap="round"/></svg>
 <div id="face" class="hide"><i></i></div>
+<div id="ammoN" class="hide"></div>
 <div id="fx"></div>
 <svg id="splat" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><g fill="#f2b632" stroke="#c98a12" stroke-width="3"><rect x="70" y="250" width="34" height="230" rx="10" transform="rotate(-28 87 365)"/><rect x="250" y="300" width="34" height="240" rx="10" transform="rotate(22 267 420)"/><rect x="160" y="420" width="34" height="220" rx="10" transform="rotate(-8 177 530)"/><rect x="120" y="120" width="30" height="180" rx="10" transform="rotate(40 135 210)"/></g><g fill="#e0473b" opacity=".85"><circle cx="200" cy="400" r="46"/><circle cx="252" cy="372" r="18"/><circle cx="150" cy="440" r="14"/><circle cx="228" cy="460" r="10"/></g></svg>
 
@@ -183,7 +185,27 @@ const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(.3,1,.4);sun
 Object.assign(sun.shadow.camera,{left:-.5,right:.5,top:.5,bottom:-.5});scene.add(sun);
 const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShadowMaterial({opacity:.35}));shadowPlane.rotation.x=-Math.PI/2;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
 
-let FRY=null;
+let FRY=null;scene.add(camera);
+const rig=new THREE.Group();camera.add(rig);rig.visible=false;
+const mag=new THREE.Group();rig.add(mag);const muzzle=new THREE.Object3D();rig.add(muzzle);
+let GUN=null,gunBack=new THREE.Vector3();
+new GLTFLoader().load('pistola.glb',g=>{const s=g.scene;s.traverse(m=>{if(m.isMesh){m.castShadow=false}});
+  const w=new THREE.Group();w.add(s);w.rotation.y=-Math.PI/2;           // el cañón apunta hacia adelante
+  const b=new THREE.Box3().setFromObject(w),sz=b.getSize(new THREE.Vector3()),k=.15/Math.max(sz.x,sz.y,sz.z);w.scale.setScalar(k);
+  const b2=new THREE.Box3().setFromObject(w),c=b2.getCenter(new THREE.Vector3());w.position.sub(c);
+  GUN=new THREE.Group();GUN.add(w);rig.add(GUN);
+  const h=b2.getSize(new THREE.Vector3());
+  muzzle.position.set(0,h.y*.12,-h.z/2);          // boca del cañón
+  gunBack.set(0,h.y*.32,h.z*.3);mag.position.copy(gunBack); // tolva de atrás, arriba
+  placeRig();},undefined,()=>{});
+function placeRig(){const portrait=innerHeight>innerWidth;rig.position.set(portrait?.05:.1,portrait?-.12:-.09,-.36);rig.rotation.set(.1,portrait?.1:.18,0)}
+function fillMag(){ // muestra las papas cargadas (hasta 14)
+  if(!FRY)return;const want=Math.min(14,ammo.me);
+  while(mag.children.length>want)mag.remove(mag.children[mag.children.length-1]);
+  while(mag.children.length<want){const i=mag.children.length,o=FRY.clone();o.scale.setScalar(.42);
+    o.traverse(m=>{if(m.isMesh)m.castShadow=false});const c=i%5,r=Math.floor(i/5);o.position.set((c-2)*.0055,.006+r*.004,(r-1)*.006);o.rotation.set(0,(c-2)*.25,Math.PI/2+(c-2)*.12);mag.add(o)}
+  $('ammoN').textContent='× '+ammo.me}
+const magWorld=()=>mag.getWorldPosition(new THREE.Vector3());
 const fryReady=new Promise(res=>new GLTFLoader().load('papa.glb',g=>{
   const s=g.scene;s.traverse(m=>{if(m.isMesh){m.castShadow=true}});
   const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3()),k=.085/Math.max(sz.x,sz.y,sz.z);s.scale.setScalar(k);
@@ -269,7 +291,7 @@ let botTimer=null;
 async function startGame(s){
   await fryReady;shadowPlane.visible=true;seed=s;phase='grab';score={me:0,op:0};ammo={me:0,op:0};
   ['lobby','over'].forEach(id=>show(id,false));show('hud');show('cross',false);show('face',false);
-  layFries(seed);hud();sDing();banner('¡Agarra papas!','Tócalas antes que tu amigo',1600);tip('Toca las papas de la mesa');
+  layFries(seed);hud();sDing();rig.visible=true;mag.clear();fillMag();show('ammoN');banner('¡Agarra papas!','Tócalas antes que tu amigo',1600);tip('Toca las papas de la mesa');
   endAt=performance.now()+GRAB_TIME*1000;
   if(isHost){clearTimeout(hostTimer);hostTimer=setTimeout(endGrab,GRAB_TIME*1000)}
   if(solo){clearInterval(botTimer);botTimer=setInterval(()=>{if(phase!=='grab')return clearInterval(botTimer);const left=fries.filter(f=>!f.taken);if(!left.length)return;resolveClaim(left[Math.floor(Math.random()*left.length)].i,'op')},520)}
@@ -280,7 +302,7 @@ function resolveClaim(i,who){const f=fries[i];if(!f||f.taken||phase!=='grab')ret
 function applyTaken(i,who){const f=fries[i];if(!f||f.taken)return;f.taken=who;ammo[who]++;hud();
   const o=f.o,p0=o.position.clone(),t0=performance.now();
   // vuela hacia tu contador o hacia el del amigo
-  f.fly={t0,p0,to:new THREE.Vector3(who==='me'?-.35:.35,.45,-.05)};
+  f.fly={t0,p0,to:who==='me'?null:new THREE.Vector3(.35,.45,-.05),me:who==='me'};
   if(who==='me'){sPop();vib(12)}}
 function endGrab(){if(phase!=='grab')return;send({t:'fight'});startFight()}
 
@@ -291,9 +313,9 @@ function startFight(){
   if(phase==='fight')return;phase='fight';clearInterval(botTimer);
   fries.forEach(f=>scene.remove(f.o));fries=[];
   endAt=performance.now()+FIGHT_TIME*1000;if(isHost){clearTimeout(hostTimer);hostTimer=setTimeout(()=>{send({t:'end'});finish()},FIGHT_TIME*1000)}
-  shadowPlane.visible=false;hud();sDing();vib([30,60,30]);loadFry();
-  banner('¡A disparar!','Pon el dedo en la papa, jálala hacia atrás, apunta a la frente y suelta',2600);
-  tip(ammo.me?'Jala la papa hacia abajo y suelta':'No agarraste papas… ¡esquiva!');
+  shadowPlane.visible=false;hud();sDing();vib([30,60,30]);show('cross');fillMag();
+  banner('¡A disparar!','Apunta la mira a la frente de tu amigo y toca la pantalla',2400);
+  tip(ammo.me?'Toca la pantalla para disparar':'No agarraste papas… ¡esquiva!');
   send({t:'ammo',n:ammo.me});
   if(solo)soloBot();
 }
@@ -314,42 +336,27 @@ function toScreen(b){ // de pixeles del video a pixeles de pantalla (object-fit:
 let faceSeen=null;
 function faceTip(seen){if(phase!=='fight'||ammo.me<=0||seen===faceSeen)return;faceSeen=seen;
   if(!faceapi)tip('No se pudo cargar el detector de caras. Recarga la página.');
-  else tip(seen?'¡Te veo! Jala la papa y apunta al cuadro amarillo':'Busca la cara de tu amigo con la cámara');}
+  else tip(seen?'¡Te veo! Pon la mira en la frente y toca':'Busca la cara de tu amigo con la cámara');}
 function drawFace(){const f=$('face');const fresh=faceBox&&performance.now()-lastDet<900;faceTip(!!fresh);show('face',!!fresh&&phase==='fight');
   if(fresh){f.style.left=faceBox.x+'px';f.style.top=faceBox.y+'px';f.style.width=faceBox.w+'px';f.style.height=faceBox.h+'px'}}
 
 // lanzar con el dedo
 // lanzar como una flecha: dedo en la papa, jalar hacia atrás, soltar
-let pull=null,loaded=null;
-const anchor=()=>({x:innerWidth/2,y:innerHeight*.8});
+// disparar: la mira está al centro; se toca la pantalla
 function sToW(sx,sy,dist){const v=new THREE.Vector3(sx/innerWidth*2-1,-(sy/innerHeight)*2+1,.5).unproject(camera).sub(camera.position).normalize();return camera.position.clone().add(v.multiplyScalar(dist))}
 function orient(o,ang){o.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),ang))}
-function loadFry(){if(loaded){scene.remove(loaded);loaded=null}if(phase!=='fight'||ammo.me<=0)return;
-  loaded=FRY.clone();loaded.scale.setScalar(1.35);scene.add(loaded);placeLoaded(0,0)}
-function placeLoaded(dx,dy){const a=anchor();loaded.position.copy(sToW(a.x+dx*.35,a.y+dy*.35,.32));orient(loaded,(dx||dy)?Math.atan2(dy,-dx):Math.PI/2)}
-function aimPoint(dx,dy){const a=anchor(),k=2.2;return {x:Math.max(10,Math.min(innerWidth-10,a.x-dx*k)),y:Math.max(60,Math.min(innerHeight*.8,a.y-dy*k))}}
+let kickT=0,kickA=0;function kick(a=1){kickT=performance.now();kickA=a}
+let lastShot=0;
 canvas.addEventListener('pointerdown',e=>{
   if(phase==='grab'){grabAt(e.clientX,e.clientY);return}
   if(phase!=='fight')return;
   if(ammo.me<=0){sBuzz();tip('Ya no te quedan papas');return}
-  if(!loaded)loadFry();pull={x:e.clientX,y:e.clientY};canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!pull||phase!=='fight'||!loaded)return;
-  let dx=e.clientX-pull.x,dy=e.clientY-pull.y;const L=Math.hypot(dx,dy),M=Math.min(innerHeight*.28,190);if(L>M){dx*=M/L;dy*=M/L}
-  pull.dx=dx;pull.dy=dy;placeLoaded(dx,dy);
-  const a=anchor(),t=aimPoint(dx,dy),on=dy>12;show('aim',on);show('cross',on);
-  if(on){const c=$('cross');c.style.left=t.x+'px';c.style.top=t.y+'px';
-    const l=$('aimL');l.setAttribute('x1',a.x+dx*.35);l.setAttribute('y1',a.y+dy*.35);l.setAttribute('x2',t.x);l.setAttribute('y2',t.y);
-    const q=$('pullL');q.setAttribute('x1',a.x-30);q.setAttribute('y1',a.y);q.setAttribute('x2',a.x+dx*.35);q.setAttribute('y2',a.y+dy*.35);
-    if(!pull.tick||Math.abs(L-pull.tick)>25){pull.tick=L;tone(200+L*2,200+L*2,.03,.05,'square')}}});
-function release(){if(!pull)return;const p=pull;pull=null;show('aim',false);show('cross',false);
-  if(phase!=='fight'||!loaded)return;
-  if(!p.dy||p.dy<30){placeLoaded(0,0);return}       // muy poquito: no dispara
-  let t=aimPoint(p.dx,p.dy);const b=liveFace();
+  if(performance.now()-lastShot<280)return;lastShot=performance.now();
+  let t={x:innerWidth/2,y:innerHeight*.44};const b=liveFace();
   if(b){const fx0=b.x+b.w/2,fy0=b.y+b.h*.05,d=Math.hypot(t.x-fx0,t.y-fy0),R=Math.max(110,b.w*1.3);
-    if(d<R){const pullIn=d<R*.8?1:.7;t={x:t.x+(fx0-t.x)*pullIn+(Math.random()-.5)*b.w*.15,y:t.y+(fy0-t.y)*pullIn}}}
-  throwFry(t.x,t.y,Math.hypot(p.dx,p.dy))}
+    if(d<R){const k=d<R*.8?1:.7;t={x:t.x+(fx0-t.x)*k+(Math.random()-.5)*b.w*.15,y:t.y+(fy0-t.y)*k}}}
+  throwFry(t.x,t.y)});
 function liveFace(){return faceBox&&performance.now()-lastDet<1500?faceBox:null}
-canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function grabAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);ray.params.Line={threshold:.02};
   const live=fries.filter(f=>!f.taken&&!f.pending);
@@ -358,11 +365,10 @@ function grabAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromC
   if(!best||bd>48)return;
   if(isHost)resolveClaim(best.i,'me');else{best.pending=true;send({t:'claim',i:best.i});setTimeout(()=>best.pending=false,800)}}
 let flying=[];
-function throwFry(tx,ty,power){
-  ammo.me--;hud();send({t:'ammo',n:ammo.me});sWhoosh();vib(15);
-  const o=loaded;loaded=null;const a=anchor();
-  flying.push({o,mode:'fly',t0:performance.now(),sx0:a.x,sy0:a.y,tx,ty,dur:Math.max(300,560-power),spin:(Math.random()-.5)*6});
-  setTimeout(loadFry,350);
+function throwFry(tx,ty){
+  ammo.me--;hud();send({t:'ammo',n:ammo.me});fillMag();sWhoosh();tone(240,90,.12,.35,'square');vib(25);kick(1);
+  const o=FRY.clone();o.scale.setScalar(.9);scene.add(o);
+  flying.push({o,mode:'fly',t0:performance.now(),p0:muzzle.getWorldPosition(new THREE.Vector3()),tx,ty,dur:380,spin:(Math.random()-.5)*14});
 }
 function landFry(fl){
   const x=fl.tx,y=fl.ty,b=liveFace();
@@ -381,27 +387,27 @@ function fx(t,x,y){const e=$('fx');e.textContent=t;e.style.left=x+'px';e.style.t
 function gotHit(d){sSplat();vib(d.kind==='head'?[120,40,120]:60);const s=$('splat');s.classList.add('on');setTimeout(()=>s.classList.remove('on'),550);
   banner(d.kind==='head'?'¡Te dieron en la frente!':'¡Te rozó!','',1100)}
 function checkEnd(){if(phase!=='fight')return;if(ammo.me<=0&&ammo.op<=0&&flying.length===0){setTimeout(()=>{if(phase==='fight'){if(isHost)send({t:'end'});finish()}},900)}}
-function finish(){if(phase==='over')return;phase='over';if(loaded){scene.remove(loaded);loaded=null}show('aim',false);clearTimeout(hostTimer);clearInterval(soloT);flying.forEach(f=>scene.remove(f.o));flying=[];
+function finish(){if(phase==='over')return;phase='over';rig.visible=false;show('ammoN',false);show('aim',false);clearTimeout(hostTimer);clearInterval(soloT);flying.forEach(f=>scene.remove(f.o));flying=[];
   show('hud',false);show('cross',false);show('face',false);tip('');$('banner').innerHTML='';
   $('oMe').textContent=score.me;$('oOp').textContent=score.op;$('oOpN').textContent=opName;
   const win=score.me>score.op,tie=score.me===score.op;$('oT').textContent=tie?'¡Empate!':win?'¡Ganaste!':'Ganó '+opName;
   show('coupon',win);show('over');if(win){sDing();vib([60,40,60,40,120])}}
 
 /* ---------- bucle ---------- */
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?62:45;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?62:45;camera.updateProjectionMatrix();placeRig()}
 addEventListener('resize',resize);resize();
 const tmpV=new THREE.Vector3();
 renderer.setAnimationLoop(()=>{
   const now=performance.now();
   if(phase==='grab'||phase==='fight'){const left=Math.max(0,Math.ceil((endAt-now)/1000));$('timer').textContent=left}
   for(const f of fries){
-    if(f.fly){const t=Math.min(1,(now-f.fly.t0)/450),e=t*t;f.o.position.lerpVectors(f.fly.p0,f.fly.to,e);f.o.position.y+=Math.sin(t*Math.PI)*.12;f.o.rotation.z+=.3;f.o.scale.setScalar(1-t*.6);if(t>=1){scene.remove(f.o);f.fly=null}}
+    if(f.fly){const t=Math.min(1,(now-f.fly.t0)/450),e=t*t;const to=f.fly.me?magWorld():f.fly.to;f.o.position.lerpVectors(f.fly.p0,to,e);f.o.position.y+=Math.sin(t*Math.PI)*.12;f.o.rotation.z+=.3;f.o.scale.setScalar(1-t*.6);if(t>=1){scene.remove(f.o);if(f.fly.me){fillMag();kick(.3)}f.fly=null}}
     else if(!f.taken&&f.fall){const t=Math.max(0,Math.min(1,(now-f.fall.t0)/600));const y=f.fall.y0+(f.o.userData.y-f.fall.y0)*(t*t);f.o.position.y=t>=1?f.o.userData.y:y;if(t>=1)f.fall=null}
   }
   for(let k=flying.length-1;k>=0;k--){const fl=flying[k];
-    if(fl.mode==='fly'){const t=Math.min(1,(now-fl.t0)/fl.dur),e=1-(1-t)**2;
-      const sx=fl.sx0+(fl.tx-fl.sx0)*e,sy=fl.sy0+(fl.ty-fl.sy0)*e-Math.sin(t*Math.PI)*50;
-      fl.o.position.copy(sToW(sx,sy,.32+(1.6-.32)*e));orient(fl.o,Math.atan2(fl.sy0-fl.ty,fl.tx-fl.sx0)+t*fl.spin*.3);fl.o.scale.setScalar(1.35-.45*e);
+    if(fl.mode==='fly'){const t=Math.min(1,(now-fl.t0)/fl.dur),e=1-(1-t)**1.6;
+      const end=sToW(fl.tx,fl.ty,1.6);fl.o.position.lerpVectors(fl.p0,end,e);fl.o.position.y+=Math.sin(t*Math.PI)*.04;
+      const dir=end.clone().sub(fl.p0).normalize();fl.o.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),dir);fl.o.rotateX(t*fl.spin);
       if(t>=1)landFry(fl)}
     else if(fl.mode==='bounce'){const dt=Math.min(.05,(now-fl.last)/1000);fl.last=now;fl.vy+=1900*dt;fl.sx+=fl.vx*dt;fl.sy+=fl.vy*dt;fl.d=Math.max(1.1,fl.d-.5*dt);
       fl.o.position.copy(sToW(fl.sx,fl.sy,fl.d));orient(fl.o,(now-fl.t0)/1000*fl.spin);
@@ -409,6 +415,7 @@ renderer.setAnimationLoop(()=>{
     else{const t=Math.min(1,(now-fl.t1)/600);fl.o.position.copy(sToW(fl.tx,fl.ty+t*t*120,1.6+t*2.5));fl.o.scale.setScalar(1*(1-t*.7));
       if(t>=1){scene.remove(fl.o);flying.splice(k,1);checkEnd()}}
   }
+  if(GUN){const k=Math.max(0,1-(now-kickT)/180)*kickA;GUN.position.z=.03*k;GUN.rotation.x=.25*k}
   if(phase==='fight'){if(now-lastDet>110)detect();drawFace()}
   renderer.render(scene,camera);
 });
