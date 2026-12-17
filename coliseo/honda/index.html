@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Honda de albóndigas · Coliseo</title>
+<meta name="description" content="Demo: un Coliseo romano aparece sobre la mesa. Un gladiador se esconde detrás del muro y te tira albóndigas con su honda. Baja el teléfono para esconderte y súbelo para dispararle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1b120c;--ink:#fff6e6;--gold:#e9b949;--red:#a3191c;--mute:#d2c2a6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;touch-action:none}
+button,a.btn{font:700 17px/1 "DM Sans",sans-serif;border:0;border-radius:999px;min-height:54px;padding:0 22px;cursor:pointer;width:100%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.pri{background:var(--gold);color:#2a1a08}
+.sec{background:#fff6e61f;color:var(--ink);border:1px solid #fff6e640}
+.hide{display:none!important}
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:max(22px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 0%,#5a2a12 0%,var(--bg) 62%);overflow:auto}
+.brand{font:900 15px/1 Cinzel,serif;letter-spacing:3px;color:var(--gold)}
+.screen h1{font:900 clamp(38px,11vw,58px)/1.02 Cinzel,serif;margin:10px 0 0}
+.screen h1 span{color:var(--gold)}
+.lead{font-size:17px;color:#f0e3cb;margin:12px 0 0;max-width:34ch}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute)}
+.tag{font-size:13px;background:var(--red);color:#fff;border-radius:6px;padding:3px 8px}
+.stack{display:grid;gap:10px}
+.how{display:grid;gap:10px;margin-top:20px}
+.how div{display:flex;gap:12px;align-items:center;background:#fff6e612;border-radius:14px;padding:10px 12px;font-size:15px}
+.how b{font:900 20px/1 Cinzel,serif;color:var(--gold);width:22px;flex:none;text-align:center}
+.status{text-align:center;color:var(--mute);min-height:1.5em}
+#ov{position:fixed;inset:0;z-index:10;pointer-events:none}
+#ov.off{display:none}
+#ov.play{pointer-events:auto}
+.tap{pointer-events:auto}
+#splat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.6s ease-in}
+#flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 45%,#b0000099 100%);opacity:0;transition:opacity .5s}
+#banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);font:900 clamp(32px,10vw,54px)/1.05 Cinzel,serif;text-align:center;color:var(--gold);text-shadow:0 4px 0 #000a,0 0 24px #000;width:94%;pointer-events:none}
+#banner small{display:block;font:700 18px/1.3 "DM Sans",sans-serif;color:var(--ink);margin-top:10px}
+#tip{position:absolute;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:translateX(-50%);background:#1b120ce6;border-radius:14px;padding:9px 14px;font-size:15px;text-align:center;width:max-content;max-width:calc(100% - 24px);pointer-events:none}
+#exit{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));width:auto;min-height:40px;padding:0 14px;font-size:14px}
+#hud{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));display:grid;gap:6px;width:min(230px,58vw);pointer-events:none}
+.card{background:#1b120cd9;border-radius:12px;padding:6px 10px;font-size:13px}
+#hearts{font-size:18px;letter-spacing:2px;line-height:1.2}
+.bar{display:block;height:8px;border-radius:5px;background:#fff6e622;margin-top:4px;overflow:hidden}
+.bar b{display:block;height:100%;background:#e0473b;transition:width .25s}
+#see{position:absolute;left:50%;bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px));transform:translateX(-50%);border-radius:999px;padding:7px 14px;font:700 15px/1 "DM Sans",sans-serif;pointer-events:none;transition:background .2s}
+#see.safe{background:#1e7a3ed9}
+#see.danger{background:#b8241fe6}
+#see.none{background:#1b120cb3}
+#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none}
+#sling{position:absolute;left:50%;bottom:max(-8px,env(safe-area-inset-bottom));width:150px;margin-left:-75px;pointer-events:none;transition:transform .12s ease-out}
+#sling.pull{transform:translateY(16px) scale(.96)}
+#sling.empty #ball{opacity:0}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1b120ce6;text-align:center;padding:22px}
+#over .big{font:900 clamp(36px,11vw,56px)/1.05 Cinzel,serif;color:var(--gold);margin:0}
+#over .sub{font-size:18px;margin:14px 0 22px;color:#f0e3cb}
+.pop{position:absolute;font:900 24px/1 Cinzel,serif;text-shadow:0 3px 0 #000a;transform:translate(-50%,-50%);animation:up .9s ease-out forwards;white-space:nowrap;color:#fff;pointer-events:none}
+@keyframes up{from{opacity:1;transform:translate(-50%,-50%) scale(.8)}20%{transform:translate(-50%,-70%) scale(1.2)}to{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" style="position:fixed;inset:0;width:100%;height:100%;display:block"></canvas>
+
+<section id="home" class="screen">
+  <div>
+    <div class="row"><span class="brand" id="brand1">VITTORIO'S</span><span class="tag">Demo</span></div>
+    <h1>Honda de<br><span>albóndigas</span></h1>
+    <p class="lead">Un gladiador se esconde detrás del Coliseo y te tira albóndigas. Escóndete tú también y dispárale cuando saque la cabeza.</p>
+    <div class="how">
+      <div><b>1</b>Baja el teléfono hasta el muro para esconderte.</div>
+      <div><b>2</b>Súbelo para asomarte y apuntar.</div>
+      <div><b>3</b>Toca la pantalla para lanzar una albóndiga. Muévete de lado para esquivar las suyas.</div>
+    </div>
+  </div>
+  <div class="stack">
+    <button id="bSolo" class="pri" type="button">Jugar contra el gladiador</button>
+    <a id="bIOS" class="btn pri hide" href="#">Abrir en iPhone</a>
+    <a class="btn sec" href="../">Volver a Gladiadores del Coliseo</a>
+    <div class="status" id="hs">Cargando el Coliseo…</div>
+  </div>
+</section>
+
+<div id="ov" class="off">
+  <canvas id="splat"></canvas>
+  <div id="flash"></div>
+  <div id="hud" class="hide">
+    <div class="card">Tú <div id="hearts"></div></div>
+    <div class="card"><span id="botName">Máximo, el gladiador</span><span class="bar"><b id="botBar" style="width:100%"></b></span></div>
+  </div>
+  <div id="banner"></div>
+  <div id="tip" class="hide"></div>
+  <div id="see" class="hide none"></div>
+  <svg id="cross" class="hide" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="13" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/><circle cx="23" cy="23" r="2.5" fill="#e9b949"/><path d="M23 2v8M23 36v8M2 23h8M36 23h8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/></svg>
+  <svg id="sling" class="hide" viewBox="0 0 150 130" aria-hidden="true">
+    <defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#5b3416"/><stop offset=".5" stop-color="#9a6332"/><stop offset="1" stop-color="#5b3416"/></linearGradient>
+    <radialGradient id="mb" cx=".35" cy=".35"><stop offset="0" stop-color="#9b5a35"/><stop offset=".6" stop-color="#6a3519"/><stop offset="1" stop-color="#3d1d0c"/></radialGradient></defs>
+    <path d="M66 130 L68 78 Q50 62 38 18 L50 14 Q58 52 75 66 Q92 52 100 14 L112 18 Q100 62 82 78 L84 130 Z" fill="url(#wood)" stroke="#3a1f0b" stroke-width="2"/>
+    <path d="M44 20 Q75 58 106 20" fill="none" stroke="#c8a36b" stroke-width="4"/>
+    <g id="ball"><circle cx="75" cy="40" r="13" fill="url(#mb)"/><circle cx="70" cy="36" r="3" fill="#b8241f" opacity=".85"/><circle cx="80" cy="44" r="2.2" fill="#b8241f" opacity=".7"/></g>
+  </svg>
+  <button id="exit" class="sec tap" type="button">Salir</button>
+  <div id="over" class="hide tap"><div>
+    <p class="big" id="oT"></p><p class="sub" id="oS"></p>
+    <div class="stack" style="max-width:360px;margin:0 auto"><button id="bAgain" class="pri" type="button">Otra vez</button><button id="bHome" class="sec" type="button">Salir</button></div>
+  </div></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"../lib/three.module.js","three/addons/":"../lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const RESTAURANT="VITTORIO'S";      // nombre del restaurante
+const COL_D=.55;                     // diámetro del Coliseo (m)
+const GLAD_H=.31;                    // estatura del gladiador (m)
+const MY_HP=5, BOT_HP=6;             // vidas
+const $=id=>document.getElementById(id);
+const show=(id,on=true)=>$(id).classList.toggle('hide',!on);
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('brand1').textContent=RESTAURANT;
+
+/* ---------- sonidos ---------- */
+let actx;const ac=()=>actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+function tone(f0,f1,dur,vol,type='sine',delay=0){try{const a=ac(),t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function noise(dur,f,vol,q=1,f2,type='bandpass'){try{const a=ac(),t=a.currentTime,n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const bp=a.createBiquadFilter();bp.type=type;bp.frequency.setValueAtTime(f,t);if(f2)bp.frequency.exponentialRampToValueAtTime(f2,t+dur);bp.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.15);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.buffer=b;n.connect(bp).connect(g).connect(a.destination);n.start(t)}catch(e){}}
+const sThrow=()=>noise(.25,400,.4,1.2,1600);
+const sSplat=(v=.6)=>{noise(.35,500,v,.7,180,'lowpass');tone(140,50,.2,.35)};
+const sWall=()=>{noise(.2,900,.35,1,300);tone(220,90,.12,.2,'triangle')};
+const sOuch=()=>{tone(320,180,.25,.22,'sawtooth');tone(260,140,.3,.15,'square',.05)};
+const sWhirr=()=>noise(.6,600,.12,3,1400);
+const sWhiz=()=>noise(.4,2500,.3,4,600);
+const sFanfare=()=>{[[523,0],[659,.15],[784,.3],[1046,.45]].forEach(([f,d])=>tone(f,f,.35,.15,'sawtooth',d))};
+const sCrowd=(v=.25,d=1.6)=>noise(d,700,v,.4,1100);
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ---------- 3D ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.01,20);
+scene.add(new THREE.HemisphereLight(0xfff3dc,0x553322,1.15));
+const table=new THREE.Group();scene.add(table);table.visible=false;
+const sun=new THREE.DirectionalLight(0xfff0d6,1.9);sun.position.set(.4,1,.55);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-.5,right:.5,top:.5,bottom:-.5,near:.1,far:3});sun.shadow.bias=-.0004;table.add(sun);table.add(sun.target);
+const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6),new THREE.ShadowMaterial({opacity:.32}));shadowPlane.rotation.x=-Math.PI/2;shadowPlane.receiveShadow=true;table.add(shadowPlane);
+// la mesa tapa lo que queda debajo (el gladiador agachado)
+const tableOcc=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),new THREE.MeshBasicMaterial({colorWrite:false}));tableOcc.rotation.x=-Math.PI/2;tableOcc.position.y=-.002;tableOcc.renderOrder=-1;table.add(tableOcc);
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.12,.14,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xe9b949}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+const gl=new GLTFLoader();
+const loadGLB=f=>new Promise(res=>gl.load(f,g=>res(g.scene),undefined,()=>res(null)));
+function signTex(text,bg,fg,w=1024,h=256,border=true){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');
+  if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}if(border&&bg){x.strokeStyle='#e9b949';x.lineWidth=h*.06;x.strokeRect(h*.06,h*.06,w-h*.12,h-h*.12)}
+  x.fillStyle=fg;x.font=`900 ${Math.round(h*.52)}px Cinzel, Georgia, serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h*.54);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+
+/* mapa de alturas del Coliseo: sirve para saber si el muro tapa la vista o si la albóndiga choca */
+const HN=72,HEXT=COL_D*.56,hmap=new Float32Array(HN*HN);
+const hAt=(x,z)=>{const i=Math.floor((x+HEXT)/(2*HEXT)*HN),j=Math.floor((z+HEXT)/(2*HEXT)*HN);if(i<0||j<0||i>=HN||j>=HN)return 0;return hmap[j*HN+i]};
+function buildHeight(obj){const v=new THREE.Vector3();obj.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(arena.matrixWorld).invert();
+  obj.traverse(m=>{if(!m.isMesh)return;const p=m.geometry.attributes.position,M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
+    for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(M);const i=Math.floor((v.x+HEXT)/(2*HEXT)*HN),j=Math.floor((v.z+HEXT)/(2*HEXT)*HN);if(i>=0&&j>=0&&i<HN&&j<HN&&v.y>hmap[j*HN+i])hmap[j*HN+i]=v.y}});
+  // rellenar huecos entre vértices
+  for(let pass=0;pass<2;pass++){const c=hmap.slice();for(let j=1;j<HN-1;j++)for(let i=1;i<HN-1;i++){const k=j*HN+i;let a=0,n=0;for(const d of[-1,1,-HN,HN]){if(c[k+d]>0){a+=c[k+d];n++}}if(c[k]<a/(n||1)*.6&&n>=3)hmap[k]=a/n}}}
+// ¿se ven estos dos puntos, o el muro los tapa?
+function lineClear(a,b){const d=a.distanceTo(b),n=Math.ceil(d/.008);for(let s=1;s<n;s++){const t=s/n,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(y<hAt(x,z))return false}return true}
+
+const arena=new THREE.Group();table.add(arena);
+let wallTop=.19,colR=COL_D/2,colRz=COL_D/2;
+let gladiator=null;
+const ready=(async()=>{
+  try{await document.fonts.load('900 40px Cinzel')}catch(e){}
+  const col=await loadGLB('../modelos/coliseo.glb');
+  if(col){col.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+    const b=new THREE.Box3().setFromObject(col),sz=b.getSize(new THREE.Vector3());col.scale.setScalar(COL_D/Math.max(sz.x,sz.z));
+    const b2=new THREE.Box3().setFromObject(col),c=b2.getCenter(new THREE.Vector3());col.position.set(-c.x,-b2.min.y,-c.z);arena.add(col);
+    const s2=b2.getSize(new THREE.Vector3());wallTop=s2.y;colR=s2.x/2;colRz=s2.z/2;buildHeight(col);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;const p=new THREE.Mesh(new THREE.PlaneGeometry(.038,.076),new THREE.MeshStandardMaterial({map:signTex(RESTAURANT,'#a3191c','#f3d27a',1024,256,true),side:THREE.DoubleSide,roughness:.8}));
+      p.position.set(Math.sin(a)*colR*1.006,wallTop*.6,Math.cos(a)*colRz*1.006);p.rotation.y=a;arena.add(p)}
+  }else{const g=new THREE.Mesh(new THREE.CylinderGeometry(COL_D/2,COL_D/2,.19,64,1,true),new THREE.MeshStandardMaterial({color:0xd9c7a3,side:THREE.DoubleSide}));g.position.y=.095;arena.add(g);
+    for(let j=0;j<HN;j++)for(let i=0;i<HN;i++){const x=(i+.5)/HN*2*HEXT-HEXT,z=(j+.5)/HN*2*HEXT-HEXT,r=Math.hypot(x,z);hmap[j*HN+i]=r<COL_D/2&&r>COL_D/2-.03?.19:0}}
+  const g=await loadGLB('../modelos/gladiador.glb');
+  if(g){g.traverse(m=>{if(m.isMesh){m.castShadow=true;if(m.material){m.material.roughness=Math.max(.35,m.material.roughness??.6)}}});
+    const b=new THREE.Box3().setFromObject(g),sz=b.getSize(new THREE.Vector3());g.scale.setScalar(GLAD_H/sz.y);
+    const b2=new THREE.Box3().setFromObject(g),c=b2.getCenter(new THREE.Vector3());g.position.set(-c.x,-b2.min.y,-c.z);gladiator=g}
+})();
+
+/* ---------- albóndiga ---------- */
+function meatballGeo(r){const g=new THREE.IcosahedronGeometry(r,3);const p=g.attributes.position,v=new THREE.Vector3(),cols=[];
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*900)*Math.cos(v.y*780)*Math.sin(v.z*820)+Math.sin(v.x*2300+v.z*1900)*.5;v.multiplyScalar(1+n*.06);p.setXYZ(i,v.x,v.y,v.z);
+    const sauce=Math.sin(v.x*500+1)*Math.sin(v.y*430)+Math.cos(v.z*520)>.9;const k=.75+Math.random()*.35;cols.push(...(sauce?[.62*k,.07*k,.05*k]:[.42*k,.22*k,.12*k]))}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();return g}
+const MB_GEO=meatballGeo(.011),MB_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:0});
+const balls=[];  // {m, p, v, from:'me'|'bot', t0, start, target}
+function spawnBall(from,p,v){const m=new THREE.Mesh(MB_GEO,MB_MAT);m.castShadow=true;m.position.copy(p);table.add(m);const b={m,p:p.clone(),v:v.clone(),from,t0:performance.now(),start:p.clone()};balls.push(b);return b}
+function killBall(b){table.remove(b.m);balls.splice(balls.indexOf(b),1)}
+
+/* ---------- partículas y manchas ---------- */
+const MAXP=240,parts=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshStandardMaterial({roughness:.3}),MAXP);parts.frustumCulled=false;table.add(parts);
+const P=Array.from({length:MAXP},()=>({alive:false,pos:new THREE.Vector3(),v:new THREE.Vector3(),col:new THREE.Color(),s:0}));let pn=0;parts.setColorAt(0,new THREE.Color());
+function emit(pos,n,col,spd=.5,size=.003){for(let i=0;i<n;i++){const p=P[pn];pn=(pn+1)%MAXP;p.alive=true;p.pos.copy(pos);p.v.set((Math.random()-.5)*spd,Math.random()*spd*.8+.1,(Math.random()-.5)*spd);p.col.set(col);p.s=size*(.5+Math.random());p.t0=performance.now()}}
+const tm=new THREE.Matrix4(),tq=new THREE.Quaternion(),ts=new THREE.Vector3();
+function stepParts(now,dt){for(let i=0;i<MAXP;i++){const p=P[i];if(p.alive){p.v.y-=1.6*dt;p.pos.addScaledVector(p.v,dt);if(p.pos.y<hAt(p.pos.x,p.pos.z)||now-p.t0>1000)p.alive=false}
+  const s=p.alive?p.s:0;tm.compose(p.pos,tq,ts.set(s,s,s));parts.setMatrixAt(i,tm);parts.setColorAt(i,p.col)}parts.instanceMatrix.needsUpdate=true;parts.instanceColor.needsUpdate=true}
+const stains=[];const STAIN_MAT=new THREE.MeshStandardMaterial({color:0x8e1410,roughness:.25,transparent:true,opacity:.9});
+function stain(p){const m=new THREE.Mesh(new THREE.SphereGeometry(.012,10,6),STAIN_MAT);m.scale.set(1,.35,1).multiplyScalar(.7+Math.random()*.6);m.position.copy(p);m.rotation.set(Math.random(),Math.random()*6,Math.random());table.add(m);stains.push(m);if(stains.length>30)table.remove(stains.shift())}
+
+/* ---------- gladiador robot ---------- */
+const bot={g:new THREE.Group(),body:new THREE.Group(),x:0,tx:0,y:-.11,ty:-.11,state:'hide',stT:0,hp:BOT_HP,hurtT:0,aimSling:null,dead:false};
+bot.g.add(bot.body);table.add(bot.g);bot.g.visible=false;
+const spinBall=new THREE.Mesh(MB_GEO,MB_MAT);spinBall.visible=false;bot.g.add(spinBall);
+const UP=0,DOWN=-.14;   // altura del gladiador asomado / escondido
+const botZ=()=>-(colRz+.055);
+function botHead(){return new THREE.Vector3(bot.x,bot.y+GLAD_H*.9,botZ())}
+function botTorso(){return new THREE.Vector3(bot.x,bot.y+GLAD_H*.68,botZ())}
+function setBot(state,now){bot.state=state;bot.stT=now;
+  if(state==='hide'){bot.ty=DOWN;bot.tx=(Math.random()*2-1)*colR*.75;bot.dur=900+Math.random()*1500}
+  else if(state==='rise'){bot.ty=UP;bot.dur=280}
+  else if(state==='aim'){bot.dur=650+Math.random()*500;sWhirr()}
+  else if(state==='throw'){bot.dur=450}
+  else if(state==='duck'){bot.ty=DOWN;bot.dur=250}}
+
+/* ---------- juego ---------- */
+let phase='home',placed=false,session=null,hitSrc=null,myHp=MY_HP,lastShot=0,seeing=false,devMode=false;
+const xrCam=()=>renderer.xr.isPresenting?renderer.xr.getCamera():camera;
+function banner(t,sub='',ms=1500){$('banner').innerHTML='';const s=document.createElement('span');s.textContent=t;$('banner').appendChild(s);if(sub){const m=document.createElement('small');m.textContent=sub;$('banner').appendChild(m)}clearTimeout(banner.t);if(ms)banner.t=setTimeout(()=>$('banner').innerHTML='',ms)}
+function tip(t){$('tip').textContent=t;show('tip',!!t)}
+function hearts(){$('hearts').textContent='❤️'.repeat(Math.max(0,myHp))+'🖤'.repeat(Math.max(0,MY_HP-myHp))}
+function popAt(t,localP,color){const v=localP.clone();table.localToWorld(v);v.project(xrCam());const e=document.createElement('div');e.className='pop';e.textContent=t;e.style.color=color;
+  e.style.left=Math.max(50,Math.min(innerWidth-50,(v.x+1)/2*innerWidth))+'px';e.style.top=Math.max(80,(1-v.y)/2*innerHeight)+'px';$('ov').appendChild(e);setTimeout(()=>e.remove(),950)}
+
+/* salsa en la pantalla cuando te pegan */
+const sc=$('splat');
+function screenSplat(){const W=sc.width=innerWidth*Math.min(devicePixelRatio,2),H=sc.height=innerHeight*Math.min(devicePixelRatio,2),x=sc.getContext('2d');
+  const cx=W*(.3+Math.random()*.4),cy=H*(.3+Math.random()*.35),R=Math.min(W,H)*.2;
+  const sauce=(px,py,r,a)=>{const g=x.createRadialGradient(px-r*.3,py-r*.3,r*.1,px,py,r);g.addColorStop(0,`rgba(214,40,24,${a})`);g.addColorStop(.7,`rgba(150,14,8,${a})`);g.addColorStop(1,`rgba(90,6,4,${a*.9})`);x.fillStyle=g;x.beginPath();
+    for(let i=0;i<=28;i++){const an=i/28*Math.PI*2,rr=r*(.75+Math.random()*.45);x.lineTo(px+Math.cos(an)*rr,py+Math.sin(an)*rr)}x.closePath();x.fill()};
+  sauce(cx,cy,R,.92);
+  for(let i=0;i<16;i++){const an=Math.random()*Math.PI*2,d=R*(1+Math.random()*1.3);sauce(cx+Math.cos(an)*d,cy+Math.sin(an)*d,R*(.06+Math.random()*.16),.9)}
+  for(let i=0;i<7;i++){const px=cx+(Math.random()-.5)*R*1.5,len=R*(.6+Math.random()*1.6),w=R*(.05+Math.random()*.07);x.fillStyle='rgba(160,16,10,.9)';x.beginPath();x.roundRect(px-w/2,cy,w,len,w/2);x.fill();x.beginPath();x.arc(px,cy+len,w*.9,0,Math.PI*2);x.fill()}
+  // pedazos de carne
+  for(let i=0;i<14;i++){const an=Math.random()*Math.PI*2,d=Math.random()*R*1.2,r=R*(.04+Math.random()*.08);const g=x.createRadialGradient(0,0,0,0,0,r);x.save();x.translate(cx+Math.cos(an)*d,cy+Math.sin(an)*d);g.addColorStop(0,'#8a4a28');g.addColorStop(1,'#3d1c0b');x.fillStyle=g;x.beginPath();x.ellipse(0,0,r,r*.75,an,0,Math.PI*2);x.fill();x.restore()}
+  // brillo
+  x.fillStyle='rgba(255,220,200,.35)';x.beginPath();x.ellipse(cx-R*.3,cy-R*.35,R*.22,R*.1,-.5,0,Math.PI*2);x.fill();
+  sc.style.transition='none';sc.style.opacity=1;sc.style.transform='translateY(0)';void sc.offsetWidth;
+  setTimeout(()=>{sc.style.transition='opacity 1.8s ease-in, transform 2.4s ease-in';sc.style.opacity=0;sc.style.transform='translateY(4%)'},900);
+  $('flash').style.transition='none';$('flash').style.opacity=1;void $('flash').offsetWidth;$('flash').style.transition='opacity .7s';$('flash').style.opacity=0}
+
+function startGame(){
+  myHp=MY_HP;bot.hp=BOT_HP;bot.dead=false;bot.x=0;bot.y=DOWN;bot.g.visible=true;bot.body.clear();
+  if(gladiator)bot.body.add(gladiator.clone(true));else{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.15,4,12),new THREE.MeshStandardMaterial({color:0xa3191c}));m.position.y=.125;bot.body.add(m)}
+  balls.slice().forEach(killBall);hearts();$('botBar').style.width='100%';
+  phase='play';show('over',false);show('hud');show('cross');show('sling');show('see');$('ov').classList.add('play');
+  setBot('hide',performance.now()+1200);bot.dur=2200;
+  banner('¡A pelear!','Baja el teléfono para esconderte · Toca para lanzar',2400);sFanfare();sCrowd(.3,2.2)}
+function endGame(win){if(phase!=='play')return;phase='over';show('cross',false);show('sling',false);show('see',false);$('ov').classList.remove('play');
+  $('oT').textContent=win?'¡Pulgar arriba!':'Pulgar abajo…';$('oS').textContent=win?'Le diste su merecido a Máximo. El Coliseo de '+RESTAURANT+' te aplaude.':'Máximo te llenó de salsa. ¡Pide la revancha!';
+  setTimeout(()=>show('over'),900);if(win){sFanfare();sCrowd(.45,3);vib([60,40,60,40,150])}else sCrowd(.2,1.5)}
+
+/* tu disparo */
+const camP=new THREE.Vector3(),camQ=new THREE.Quaternion(),camL=new THREE.Vector3(),fwdL=new THREE.Vector3(),tmpV=new THREE.Vector3(),invQ=new THREE.Quaternion();
+function shoot(){const now=performance.now();if(phase!=='play'||now-lastShot<550)return;lastShot=now;ac();
+  table.updateMatrixWorld();invQ.copy(table.quaternion).invert();
+  fwdL.set(0,0,-1).applyQuaternion(camQ).applyQuaternion(invQ).normalize();
+  const start=camL.clone().addScaledVector(fwdL,.06);start.y-=.015;
+  spawnBall('me',start,fwdL.clone().multiplyScalar(2.4));sThrow();vib(15);
+  $('sling').classList.add('pull','empty');setTimeout(()=>$('sling').classList.remove('pull'),120);setTimeout(()=>$('sling').classList.remove('empty'),500)}
+$('ov').addEventListener('pointerdown',e=>{if(e.target.closest('.tap'))return;shoot()});
+$('ov').addEventListener('beforexrselect',e=>{if(e.target.closest('.tap'))e.preventDefault()});
+
+/* realidad aumentada */
+async function startAR(){
+  try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('ov')}})}
+  catch(e){$('hs').textContent='No se pudo abrir la cámara. Revisa el permiso e inténtalo otra vez.';return}
+  renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);
+  $('ov').classList.remove('off');show('home',false);placed=false;table.visible=false;ac();
+  const viewer=await session.requestReferenceSpace('viewer');hitSrc=await session.requestHitTestSource({space:viewer});
+  tip('Apunta al centro de la mesa y toca el círculo dorado para poner el Coliseo');
+  session.addEventListener('end',()=>location.href=location.pathname)}
+$('bSolo').onclick=startAR;
+$('exit').onclick=$('bHome').onclick=()=>{if(session)session.end();else location.href=location.pathname};
+$('bAgain').onclick=()=>startGame();
+const ctrl=renderer.xr.getController(0);scene.add(ctrl);
+ctrl.addEventListener('select',()=>{if(!placed&&reticle.visible)placeArena(reticle.matrix)});
+function placeArena(mat){table.position.setFromMatrixPosition(mat);const cp=new THREE.Vector3();xrCam().getWorldPosition(cp);
+  table.rotation.y=Math.atan2(cp.x-table.position.x,cp.z-table.position.z);table.visible=true;placed=true;reticle.visible=false;tip('');sCrowd(.3,2);
+  table.scale.setScalar(.001);const t0=performance.now();const grow=()=>{const t=Math.min(1,(performance.now()-t0)/700);table.scale.setScalar(Math.max(.001,1-(1-t)**3+Math.sin(t*Math.PI)*.06));if(t<1)requestAnimationFrame(grow)};grow();
+  setTimeout(startGame,900)}
+
+/* ---------- bucle ---------- */
+const clock=new THREE.Clock();
+renderer.setAnimationLoop((t,frame)=>{
+  const now=performance.now(),dt=Math.min(.05,clock.getDelta());
+  if(frame&&hitSrc&&!placed){const ref=renderer.xr.getReferenceSpace(),res=frame.getHitTestResults(hitSrc);if(res.length){reticle.visible=true;reticle.matrix.fromArray(res[0].getPose(ref).transform.matrix)}else reticle.visible=false}
+  const cam=xrCam();cam.updateMatrixWorld();cam.matrixWorld.decompose(camP,camQ,tmpV);
+  table.updateMatrixWorld();camL.copy(camP);table.worldToLocal(camL);
+  if(phase==='play'||phase==='over'){
+    // --- gladiador ---
+    const head=botHead();
+    const exposed=bot.y>DOWN*.4;
+    const meHidden=camL.y<wallTop+.025||!lineClear(new THREE.Vector3(bot.x,UP+GLAD_H*.9,botZ()),camL);   // bajaste el teléfono detrás del muro
+    const sees=exposed&&!bot.dead&&!meHidden;
+    if(phase==='play'&&!bot.dead){const el=now-bot.stT;
+      if(bot.state==='hide'&&el>bot.dur)setBot('rise',now);
+      else if(bot.state==='rise'&&el>bot.dur)setBot('aim',now);
+      else if(bot.state==='aim'){if(el>bot.dur){if(sees){botThrow(head);setBot('throw',now)}else if(el>bot.dur+900)setBot('duck',now)}}
+      else if(bot.state==='throw'&&el>bot.dur)setBot('duck',now);
+      else if(bot.state==='duck'&&el>bot.dur)setBot('hide',now)}
+    bot.y+=(bot.ty-bot.y)*Math.min(1,dt*(bot.ty>bot.y?14:18));
+    if(bot.state==='hide')bot.x+=(bot.tx-bot.x)*Math.min(1,dt*1.6);
+    bot.g.position.set(bot.x,bot.y,botZ());
+    bot.body.rotation.y=Math.atan2(camL.x-bot.x,camL.z-botZ());
+    let lean=0;const st=(now-bot.stT)/1000;
+    if(bot.state==='throw')lean=Math.sin(Math.min(1,st/.25)*Math.PI)*.35;
+    if(now-bot.hurtT<350)lean=-Math.sin((now-bot.hurtT)/350*Math.PI)*.4;
+    if(bot.dead)lean=Math.min(1,(now-bot.hurtT)/500)*-1.2;
+    bot.body.rotation.x=lean;
+    // la albóndiga girando en la honda mientras apunta
+    spinBall.visible=bot.state==='aim'&&!bot.dead;
+    if(spinBall.visible){const a=now/70;const ry=bot.body.rotation.y;const hx=Math.cos(ry)*.035,hz=-Math.sin(ry)*.035;spinBall.position.set(hx+Math.cos(a)*.03,GLAD_H*.95+Math.sin(a)*.012,hz+Math.sin(a)*.03)}
+    // ¿te ve?
+    if(phase==='play'){const s=$('see');const visibleToMe=exposed&&!bot.dead;
+      if(meHidden){s.className='safe';s.textContent='🛡️ Estás escondido'}
+      else if(sees){s.className='danger';s.textContent=bot.state==='aim'?'⚠️ ¡Te está apuntando! Baja el teléfono o muévete':'👁️ Te puede ver'}
+      else if(visibleToMe){s.className='none';s.textContent='Se asomó: ¡dispárale!'}
+      else{s.className='none';s.textContent='Está escondido… espera que se asome'}}
+    // --- albóndigas ---
+    for(const b of balls.slice()){
+      b.v.y-=(b.from==='me'?.25:1.1)*dt;b.p.addScaledVector(b.v,dt);b.m.position.copy(b.p);b.m.rotation.x+=dt*14;b.m.rotation.z+=dt*9;
+      if(b.p.y<hAt(b.p.x,b.p.z)||b.p.y<0){emit(b.p,14,0x9b1a12,.4);emit(b.p,6,0x6a3519,.3,.004);stain(b.p);sWall();killBall(b);continue}
+      if(b.from==='me'&&!bot.dead&&bot.y>DOWN*.4){const hh=b.p.distanceTo(botHead())<.032,tb=b.p.distanceTo(botTorso())<.045;
+        if(hh||tb){const dmg=hh?2:1;bot.hp-=dmg;bot.hurtT=now;emit(b.p,24,0xb3170f,.55);emit(b.p,10,0x6a3519,.4,.004);sSplat(.5);sOuch();vib(40);
+          popAt(hh?'¡En la cara! -2':'-1',b.p,'#ffd27a');$('botBar').style.width=Math.max(0,bot.hp/BOT_HP*100)+'%';killBall(b);
+          if(bot.hp<=0){bot.dead=true;bot.ty=DOWN*.3;sCrowd(.45,2.5);banner('¡Ganaste!','',1800);endGame(true)}else{setBot('duck',now)}continue}}
+      if(b.from==='bot'){const d=b.p.distanceTo(camL);
+        if(d<.075){killBall(b);if(phase==='play'){myHp--;hearts();screenSplat();sSplat(.8);vib([90,40,140]);if(myHp<=0){banner('¡Te dieron!','',1800);endGame(false)}else banner('¡Te dieron!','',900)}continue}
+        tmpV.copy(b.target).sub(b.start);const along=tmpV.dot(tmpV.clone().copy(b.p).sub(b.start))/tmpV.lengthSq();
+        if(along>1.25){killBall(b);sWhiz();if(phase==='play')banner('¡Esquivaste!','',800);continue}}
+      if(now-b.t0>4000||b.p.length()>4)killBall(b)}
+  }
+  stepParts(now,dt);
+  renderer.render(scene,camera);
+});
+function botThrow(head){const start=new THREE.Vector3(bot.x,head.y+.01,botZ()+.03);
+  // apunta a donde estás, con un poquito de error
+  const target=camL.clone().add(new THREE.Vector3((Math.random()-.5)*.05,(Math.random()-.5)*.04,0));
+  const T=Math.max(.5,start.distanceTo(target)/1.25),g=1.1;
+  const v=target.clone().sub(start).divideScalar(T);v.y+=.5*g*T;
+  const b=spawnBall('bot',start,v);b.target=target;sThrow()}
+
+/* ---------- arranque ---------- */
+let arOK=false;
+(async()=>{try{arOK=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
+  await ready;
+  if(arOK)$('hs').textContent='';
+  else if(isIOS){show('bSolo',false);const u=new URL(location.href);u.hash='';$('bIOS').href='https://appclip.needle.tools/ar?url='+encodeURIComponent(u.href)+'&returnTo='+encodeURIComponent(u.href);show('bIOS');$('hs').textContent='En iPhone se abre con una tarjetita de "App Clip", sin instalar nada.'}
+  else{$('bSolo').disabled=true;$('hs').textContent='Ábrelo en un teléfono con Chrome (Android) o Safari (iPhone) para jugar sobre tu mesa.'}
+})();
+// modo de prueba en computadora
+window.__dev=async(h=.32)=>{await ready;devMode=true;show('home',false);$('ov').classList.remove('off');camera.position.set(0,h,.62);camera.lookAt(0,.12,-.1);
+  table.position.set(0,0,0);table.visible=true;placed=true;startGame()};
+window.__cam=(x,y,z)=>{camera.position.set(x,y,z);camera.lookAt(0,.12,-.1)};
+window.__shoot=()=>shoot();
+window.__force=(y)=>{bot.state='aim';bot.stT=performance.now()+1e6;bot.y=bot.ty=y};
+window.__dbg=()=>{const b=new THREE.Box3().setFromObject(bot.g);let n=0;bot.body.traverse(m=>{if(m.isMesh)n++});return {n,glad:!!gladiator,min:b.min.toArray(),max:b.max.toArray(),vis:bot.g.visible}};
+window.__aimBot=()=>{const h=botHead();table.localToWorld(h);camera.lookAt(h)};
+window.__los=()=>{const h=new THREE.Vector3(bot.x,UP+GLAD_H*.9,botZ());const out=[];for(let s=0;s<=10;s++){const t=s/10;const x=h.x+(camL.x-h.x)*t,y=h.y+(camL.y-h.y)*t,z=h.z+(camL.z-h.z)*t;out.push([+z.toFixed(2),+y.toFixed(3),+hAt(x,z).toFixed(3)])}return {clear:lineClear(h,camL),cam:camL.toArray().map(v=>+v.toFixed(3)),wallTop,colRz,out}};
+window.__st=()=>({hp:myHp,bot:bot.hp,state:bot.state,y:+bot.y.toFixed(3),balls:balls.length,see:$('see').textContent});
+addEventListener('resize',()=>{if(!renderer.xr.isPresenting){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
+renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+</script>
+</body>
+</html>
