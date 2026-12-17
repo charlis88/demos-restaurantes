@@ -57,6 +57,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #over .sub{font-size:18px;margin:14px 0 22px;color:#f0e3cb}
 .pop{position:absolute;font:900 24px/1 Cinzel,serif;text-shadow:0 3px 0 #000a;transform:translate(-50%,-50%);animation:up .9s ease-out forwards;white-space:nowrap;color:#fff;pointer-events:none}
 @keyframes up{from{opacity:1;transform:translate(-50%,-50%) scale(.8)}20%{transform:translate(-50%,-70%) scale(1.2)}to{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+#replay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000c;pointer-events:none;opacity:0;transition:opacity .25s}
+#replay.on{opacity:1}
+#replay .t{font:900 clamp(30px,9vw,46px)/1 Cinzel,serif;color:var(--gold);text-shadow:0 4px 0 #000a;animation:zoom .5s ease-out}
+#replay video{width:min(86vw,46vh);aspect-ratio:9/16;object-fit:cover;border-radius:22px;border:4px solid var(--gold);box-shadow:0 10px 40px #000}
+@keyframes zoom{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -72,6 +77,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
       <div><b>1</b>Baja el teléfono hasta el muro para esconderte.</div>
       <div><b>2</b>Súbelo para asomarte y apuntar.</div>
       <div><b>3</b>Toca la pantalla para lanzar una albóndiga. Muévete de lado para esquivar las suyas.</div>
+      <div><b>★</b>Dale justo en la frente para ganar más puntos y ver la repetición.</div>
     </div>
   </div>
   <div class="stack">
@@ -100,6 +106,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <path d="M44 20 Q75 58 106 20" fill="none" stroke="#c8a36b" stroke-width="4"/>
     <g id="ball"><circle cx="75" cy="40" r="13" fill="url(#mb)"/><circle cx="70" cy="36" r="3" fill="#b8241f" opacity=".85"/><circle cx="80" cy="44" r="2.2" fill="#b8241f" opacity=".7"/></g>
   </svg>
+  <div id="replay" class="hide"><div class="t">¡EN LA FRENTE! +3</div><video id="rv" src="../fx/frente.mp4" playsinline preload="auto"></video></div>
   <button id="exit" class="sec tap" type="button">Salir</button>
   <div id="over" class="hide tap"><div>
     <p class="big" id="oT"></p><p class="sub" id="oS"></p>
@@ -215,6 +222,7 @@ const spinBall=new THREE.Mesh(MB_GEO,MB_MAT);spinBall.visible=false;bot.g.add(sp
 const UP=0,DOWN=-.14;   // altura del gladiador asomado / escondido
 const botZ=()=>-(colRz+.055);
 function botHead(){return new THREE.Vector3(bot.x,bot.y+GLAD_H*.9,botZ())}
+function botFront(){const ry=Math.atan2(camL.x-bot.x,camL.z-botZ());return new THREE.Vector3(bot.x+Math.sin(ry)*.016,bot.y+GLAD_H*.885,botZ()+Math.cos(ry)*.016)}
 function botTorso(){return new THREE.Vector3(bot.x,bot.y+GLAD_H*.68,botZ())}
 function setBot(state,now){bot.state=state;bot.stT=now;
   if(state==='hide'){bot.ty=DOWN;bot.tx=(Math.random()*2-1)*colR*.75;bot.dur=900+Math.random()*1500}
@@ -249,6 +257,13 @@ function screenSplat(){const W=sc.width=innerWidth*Math.min(devicePixelRatio,2),
   setTimeout(()=>{sc.style.transition='opacity 1.8s ease-in, transform 2.4s ease-in';sc.style.opacity=0;sc.style.transform='translateY(4%)'},900);
   $('flash').style.transition='none';$('flash').style.opacity=1;void $('flash').offsetWidth;$('flash').style.transition='opacity .7s';$('flash').style.opacity=0}
 
+/* repetición cuando le das en la frente */
+const rv=$('rv');let replayUntil=0,rvUnlocked=false;
+function unlockReplay(){if(rvUnlocked)return;rvUnlocked=true;rv.muted=true;rv.play().then(()=>{rv.pause();rv.currentTime=0;rv.muted=false}).catch(()=>{rv.muted=false})}
+function replay(){replayUntil=performance.now()+4200;show('replay');void $('replay').offsetWidth;$('replay').classList.add('on');
+  const t=$('replay').querySelector('.t');t.style.animation='none';void t.offsetWidth;t.style.animation='';
+  rv.currentTime=0;rv.play().catch(()=>{rv.muted=true;rv.play().catch(()=>{})});vib([40,30,40,30,120]);sCrowd(.4,2.5);
+  setTimeout(()=>{$('replay').classList.remove('on');setTimeout(()=>{show('replay',false);rv.pause()},260)},4000)}
 function startGame(){
   myHp=MY_HP;bot.hp=BOT_HP;bot.dead=false;bot.x=0;bot.y=DOWN;bot.g.visible=true;bot.body.clear();
   if(gladiator)bot.body.add(gladiator.clone(true));else{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.15,4,12),new THREE.MeshStandardMaterial({color:0xa3191c}));m.position.y=.125;bot.body.add(m)}
@@ -262,11 +277,12 @@ function endGame(win){if(phase!=='play')return;phase='over';show('cross',false);
 
 /* tu disparo */
 const camP=new THREE.Vector3(),camQ=new THREE.Quaternion(),camL=new THREE.Vector3(),fwdL=new THREE.Vector3(),tmpV=new THREE.Vector3(),invQ=new THREE.Quaternion();
-function shoot(){const now=performance.now();if(phase!=='play'||now-lastShot<550)return;lastShot=now;ac();
+function shoot(){const now=performance.now();if(phase!=='play'||now<replayUntil||now-lastShot<550)return;lastShot=now;ac();unlockReplay();
   table.updateMatrixWorld();invQ.copy(table.quaternion).invert();
   fwdL.set(0,0,-1).applyQuaternion(camQ).applyQuaternion(invQ).normalize();
-  const start=camL.clone().addScaledVector(fwdL,.06);start.y-=.015;
-  spawnBall('me',start,fwdL.clone().multiplyScalar(2.4));sThrow();vib(15);
+  const start=camL.clone().addScaledVector(fwdL,.06);
+  const v=fwdL.clone().multiplyScalar(2.4);v.y+=.05;   // compensa la caída para que vaya donde está la mira
+  spawnBall('me',start,v);sThrow();vib(15);
   $('sling').classList.add('pull','empty');setTimeout(()=>$('sling').classList.remove('pull'),120);setTimeout(()=>$('sling').classList.remove('empty'),500)}
 $('ov').addEventListener('pointerdown',e=>{if(e.target.closest('.tap'))return;shoot()});
 $('ov').addEventListener('beforexrselect',e=>{if(e.target.closest('.tap'))e.preventDefault()});
@@ -280,7 +296,7 @@ async function startAR(){
   const viewer=await session.requestReferenceSpace('viewer');hitSrc=await session.requestHitTestSource({space:viewer});
   tip('Apunta al centro de la mesa y toca el círculo dorado para poner el Coliseo');
   session.addEventListener('end',()=>location.href=location.pathname)}
-$('bSolo').onclick=startAR;
+$('bSolo').onclick=()=>{unlockReplay();startAR()};
 $('exit').onclick=$('bHome').onclick=()=>{if(session)session.end();else location.href=location.pathname};
 $('bAgain').onclick=()=>startGame();
 const ctrl=renderer.xr.getController(0);scene.add(ctrl);
@@ -303,7 +319,8 @@ renderer.setAnimationLoop((t,frame)=>{
     const exposed=bot.y>DOWN*.4;
     const meHidden=camL.y<wallTop+.025||!lineClear(new THREE.Vector3(bot.x,UP+GLAD_H*.9,botZ()),camL);   // bajaste el teléfono detrás del muro
     const sees=exposed&&!bot.dead&&!meHidden;
-    if(phase==='play'&&!bot.dead){const el=now-bot.stT;
+    if(now<replayUntil){bot.stT+=dt*1000}
+    if(phase==='play'&&!bot.dead&&now>=replayUntil){const el=now-bot.stT;
       if(bot.state==='hide'&&el>bot.dur)setBot('rise',now);
       else if(bot.state==='rise'&&el>bot.dur)setBot('aim',now);
       else if(bot.state==='aim'){if(el>bot.dur){if(sees){botThrow(head);setBot('throw',now)}else if(el>bot.dur+900)setBot('duck',now)}}
@@ -328,13 +345,14 @@ renderer.setAnimationLoop((t,frame)=>{
       else if(visibleToMe){s.className='none';s.textContent='Se asomó: ¡dispárale!'}
       else{s.className='none';s.textContent='Está escondido… espera que se asome'}}
     // --- albóndigas ---
-    for(const b of balls.slice()){
-      b.v.y-=(b.from==='me'?.25:1.1)*dt;b.p.addScaledVector(b.v,dt);b.m.position.copy(b.p);b.m.rotation.x+=dt*14;b.m.rotation.z+=dt*9;
-      if(b.p.y<hAt(b.p.x,b.p.z)||b.p.y<0){emit(b.p,14,0x9b1a12,.4);emit(b.p,6,0x6a3519,.3,.004);stain(b.p);sWall();killBall(b);continue}
-      if(b.from==='me'&&!bot.dead&&bot.y>DOWN*.4){const hh=b.p.distanceTo(botHead())<.032,tb=b.p.distanceTo(botTorso())<.045;
-        if(hh||tb){const dmg=hh?2:1;bot.hp-=dmg;bot.hurtT=now;emit(b.p,24,0xb3170f,.55);emit(b.p,10,0x6a3519,.4,.004);sSplat(.5);sOuch();vib(40);
-          popAt(hh?'¡En la cara! -2':'-1',b.p,'#ffd27a');$('botBar').style.width=Math.max(0,bot.hp/BOT_HP*100)+'%';killBall(b);
-          if(bot.hp<=0){bot.dead=true;bot.ty=DOWN*.3;sCrowd(.45,2.5);banner('¡Ganaste!','',1800);endGame(true)}else{setBot('duck',now)}continue}}
+    const nSub=Math.max(1,Math.ceil(2.6*dt/.008)),sdt=dt/nSub;
+    for(let sub=0;sub<nSub;sub++)for(const b of balls.slice()){
+      b.v.y-=(b.from==='me'?.25:1.1)*sdt;b.p.addScaledVector(b.v,sdt);b.m.position.copy(b.p);b.m.rotation.x+=sdt*14;b.m.rotation.z+=sdt*9;
+      if(b.p.y<hAt(b.p.x,b.p.z)||b.p.y<0){window.__lastWall=b.p.toArray().map(v=>+v.toFixed(3));emit(b.p,14,0x9b1a12,.4);emit(b.p,6,0x6a3519,.3,.004);stain(b.p);sWall();killBall(b);continue}
+      if(b.from==='me'&&!bot.dead&&bot.y>DOWN*.4){const bull=b.p.distanceTo(botFront())<.017,hh=b.p.distanceTo(botHead())<.032,tb=b.p.distanceTo(botTorso())<.045;
+        if(bull||hh||tb){const dmg=bull?3:hh?2:1;bot.hp-=dmg;bot.hurtT=now;emit(b.p,24,0xb3170f,.55);emit(b.p,10,0x6a3519,.4,.004);sSplat(.5);sOuch();vib(40);
+          if(bull)replay();else popAt(hh?'¡En la cara! -2':'-1',b.p,'#ffd27a');$('botBar').style.width=Math.max(0,bot.hp/BOT_HP*100)+'%';killBall(b);
+          if(bot.hp<=0){bot.dead=true;bot.ty=DOWN*.3;sCrowd(.45,2.5);setTimeout(()=>{banner('¡Ganaste!','',1800);endGame(true)},bull?4200:0)}else{setBot('duck',now)}continue}}
       if(b.from==='bot'){const d=b.p.distanceTo(camL);
         if(d<.075){killBall(b);if(phase==='play'){myHp--;hearts();screenSplat();sSplat(.8);vib([90,40,140]);if(myHp<=0){banner('¡Te dieron!','',1800);endGame(false)}else banner('¡Te dieron!','',900)}continue}
         tmpV.copy(b.target).sub(b.start);const along=tmpV.dot(tmpV.clone().copy(b.p).sub(b.start))/tmpV.lengthSq();
@@ -366,7 +384,7 @@ window.__cam=(x,y,z)=>{camera.position.set(x,y,z);camera.lookAt(0,.12,-.1)};
 window.__shoot=()=>shoot();
 window.__force=(y)=>{bot.state='aim';bot.stT=performance.now()+1e6;bot.y=bot.ty=y};
 window.__dbg=()=>{const b=new THREE.Box3().setFromObject(bot.g);let n=0;bot.body.traverse(m=>{if(m.isMesh)n++});return {n,glad:!!gladiator,min:b.min.toArray(),max:b.max.toArray(),vis:bot.g.visible}};
-window.__aimBot=()=>{const h=botHead();table.localToWorld(h);camera.lookAt(h)};
+window.__aimBot=(f)=>{const h=f?botFront():botHead();table.localToWorld(h);camera.lookAt(h)};
 window.__los=()=>{const h=new THREE.Vector3(bot.x,UP+GLAD_H*.9,botZ());const out=[];for(let s=0;s<=10;s++){const t=s/10;const x=h.x+(camL.x-h.x)*t,y=h.y+(camL.y-h.y)*t,z=h.z+(camL.z-h.z)*t;out.push([+z.toFixed(2),+y.toFixed(3),+hAt(x,z).toFixed(3)])}return {clear:lineClear(h,camL),cam:camL.toArray().map(v=>+v.toFixed(3)),wallTop,colRz,out}};
 window.__st=()=>({hp:myHp,bot:bot.hp,state:bot.state,y:+bot.y.toFixed(3),balls:balls.length,see:$('see').textContent});
 addEventListener('resize',()=>{if(!renderer.xr.isPresenting){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
