@@ -50,15 +50,17 @@ button:disabled{opacity:.45}
 .arrows{position:absolute;left:0;right:0;top:42%;display:flex;justify-content:space-between;padding:0 8px;pointer-events:none}
 .arrows button{pointer-events:auto;width:46px;min-height:46px;padding:0;font-size:22px}
 #hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#000c;border-radius:14px;padding:10px 14px;text-align:center;width:max-content;max-width:86%;font-size:15px}
-#labels{position:absolute;inset:0;pointer-events:none}
-.lab{position:absolute;display:flex;align-items:center;transform:translateY(-50%);opacity:0;transition:opacity .35s}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;opacity:0;transition:opacity .25s}
 .lab.on{opacity:1}
-.lab .ln{width:22px;height:2px;background:#fff;box-shadow:0 1px 3px #000a;flex:none}
-.lab .dt{width:8px;height:8px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 2px #000a;flex:none}
-.lab .tx{background:#111d;border:1px solid #ffffff38;border-radius:10px;padding:4px 9px;line-height:1.15;white-space:nowrap}
-.lab .tx b{display:block;font:700 13.5px/1.15 "DM Sans";color:#fff}
-.lab .tx i{display:block;font-style:normal;font-size:11.5px;color:var(--yel)}
-.lab.left{flex-direction:row-reverse;transform:translate(-100%,-50%)}
+.lab .dt{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 3px #000a}
+.lab .ln{position:absolute;left:0;top:-1px;height:2px;background:var(--yel);transform-origin:0 50%;box-shadow:0 1px 3px #000a}
+.lab .tx{position:absolute;left:0;top:0;background:#111e;border:1px solid #f6d23a77;border-radius:10px;padding:4px 9px;line-height:1.15;white-space:nowrap}
+.lab .tx b{display:block;font:700 13px/1.15 "DM Sans";color:#fff}
+.lab .tx i{display:block;font-style:normal;font-size:11px;color:var(--yel)}
+.lab .tx{padding:3px 7px!important}
+#music{pointer-events:auto;min-height:38px;width:38px;padding:0;font-size:17px}
+.topr{display:flex;gap:8px;align-items:center}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;background:#111d}
 #load .bar{width:200px;height:6px;border-radius:4px;background:#fff2;overflow:hidden}
 #load .bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .3s}
@@ -76,8 +78,8 @@ button:disabled{opacity:.45}
   <div id="labels"></div>
   <div class="top">
     <div class="logo"><b>Bonna Pizza</b><small>SINCE 1998 · MENÚ 3D</small></div>
-    <span class="tag" id="demoTag">Demo</span>
-    <button id="exitAR" class="sec hide" type="button">Salir de la cámara</button>
+    <div class="topr"><span class="tag" id="demoTag">Demo</span><button id="music" class="sec" type="button" aria-label="Música">🔇</button><button id="exitAR" class="sec hide" type="button">Salir de la cámara</button></div>
+    <audio id="song" src="tex/musica.mp3" loop preload="auto"></audio>
   </div>
   <div class="arrows" id="arrows"><button class="sec" id="prev" type="button" aria-label="Pizza anterior">‹</button><button class="sec" id="next" type="button" aria-label="Pizza siguiente">›</button></div>
   <div id="hint" class="hide"></div>
@@ -199,10 +201,11 @@ function makeAssets(){
 // una capa de ingredientes: todas las piezas en un solo objeto (rápido en el teléfono)
 function toppingLayer(type,R,seed){const g=new THREE.Group();g.userData.type=type;
   if(type==='oil'){const pts=[];for(let i=0;i<=200;i++){const t=i/200,a=t*3.2*Math.PI*2,r=(R-.035)*(1-t*.92);pts.push(new THREE.Vector3(Math.cos(a)*r,topH(r,R)+.0076,Math.sin(a)*r))}
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),500,.0011,6),M.oil));return g}
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),500,.0011,6),M.oil));g.userData.pts=pts.filter((v,i)=>i%4===0);return g}
   const d=G[type],area=Math.PI*R*R,pts=scatter(R,Math.round(area*d.dens),d.r,seed,d.minD||1.8);
   const im=new THREE.InstancedMesh(d.geo,d.mat,pts.length);im.castShadow=true;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3();
-  pts.forEach((o,i)=>{e.set(0,o.rot,0);q.setFromEuler(e);s.setScalar(o.s);m4.compose(p.set(o.x,topH(o.r,R)+d.y,o.z),q,s);im.setMatrixAt(i,m4)});g.add(im);return g}
+  pts.forEach((o,i)=>{e.set(0,o.rot,0);q.setFromEuler(e);s.setScalar(o.s);m4.compose(p.set(o.x,topH(o.r,R)+d.y,o.z),q,s);im.setMatrixAt(i,m4)});g.add(im);
+  g.userData.pts=pts.filter(o=>o.r<R*.82).map(o=>new THREE.Vector3(o.x,topH(o.r,R)+d.y+.001,o.z));return g}
 
 /* ---------- una pizza ---------- */
 const cache={};
@@ -221,14 +224,16 @@ function getPizza(si,zi){const k=si+'_'+zi;if(cache[k])return cache[k];
   P.userData={si,zi,R,pz,topMat,layers,explode:0};
   return cache[k]=P}
 const gapOf=P=>Math.max(.062,P.userData.R*.45);
-function setExplode(P,k){const u=P.userData;u.explode=k;
-  const want=k>0?T.crust:T.baked;if(u.topMat.map!==want){u.topMat.map=want;u.topMat.needsUpdate=true}
-  u.layers.forEach((l,i)=>{if(l.key==='sauce'||l.key==='cheese')l.obj.visible=k>0;l.obj.position.y=l.y0+i*gapOf(P)*k})}
+function layerShow(P,on){const u=P.userData;const want=on?T.crust:T.baked;if(u.topMat.map!==want){u.topMat.map=want;u.topMat.needsUpdate=true}
+  u.layers.forEach(l=>{if(l.key==='sauce'||l.key==='cheese')l.obj.visible=on})}
+function setLayer(P,i,k){const l=P.userData.layers[i];l.k=k;l.obj.position.y=l.y0+i*gapOf(P)*k}
+function setExplode(P,k){P.userData.explode=k;layerShow(P,k>0);P.userData.layers.forEach((l,i)=>setLayer(P,i,k))}
 
 /* ---------- animaciones ---------- */
 const tweens=[];
 function tween(dur,fn,ease=x=>x){return new Promise(res=>tweens.push({t0:performance.now(),dur:dur*1000,fn,ease,res}))}
 function runTweens(now){for(let i=tweens.length-1;i>=0;i--){const t=tweens[i];const k=Math.min(1,(now-t.t0)/t.dur);t.fn(t.ease(k));if(k>=1){tweens.splice(i,1);t.res()}}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const eIO=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,eBack=x=>{const c=1.70158;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
 
 /* ---------- carrusel en círculo ---------- */
@@ -249,10 +254,19 @@ async function rotateTo(i){if(busy||mode!=='menu')return;busy=true;ac();S.whoosh
 $('prev').onclick=()=>rotateTo(cur-1);$('next').onclick=()=>rotateTo(cur+1);
 
 /* deslizar: pasar de pizza (menú) o girar la pizza escogida (cámara) */
-let sx=null,sy=null,lx=0,spin=0;
-function onDown(e){sx=lx=e.clientX;sy=e.clientY}
-function onMove(e){if(sx===null)return;if(mode==='pick'&&arOn)spin+=(e.clientX-lx)*.012;lx=e.clientX}
-function onUp(e){if(sx!==null&&mode==='menu'){const dx=e.clientX-sx;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(e.clientY-sy))rotateTo(cur+(dx<0?1:-1))}sx=null}
+let sx=null,sy=null,lx=0,ly=0,st=0,yaw=0,pitch=0;
+function onDown(e){ac();startMusic();sx=lx=e.clientX;sy=ly=e.clientY;st=performance.now()}
+function onMove(e){if(sx===null)return;if(mode==='pick'){yaw+=(e.clientX-lx)*.011;pitch=Math.max(-.7,Math.min(.75,pitch+(e.clientY-ly)*.008))}lx=e.clientX;ly=e.clientY}
+function onUp(e){if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.hypot(dx,dy)<12&&performance.now()-st<450)tapAt(e.clientX,e.clientY);
+  else if(mode==='menu'&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))rotateTo(cur+(dx<0?1:-1));sx=null}
+// tocar una pizza: la de enfrente se escoge; otra, gira hasta ella
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function tapAt(x,y){if(busy||mode!=='menu')return;const cam=arOn?(renderer.xr.getCamera().cameras?.[0]||renderer.xr.getCamera()):camera;
+  ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+  const hit=ray.intersectObjects(slots.map(o=>o.holder),true)[0];if(!hit)return;
+  let o=hit.object;while(o&&!slots.some(sl=>sl.holder===o))o=o.parent;const sl=slots.find(q=>q.holder===o);if(!sl)return;
+  if(sl.i===cur)pick();else rotateTo(sl.i)}
 for(const el of [canvas,$('swipe')]){el.addEventListener('pointerdown',onDown);el.addEventListener('pointermove',onMove);el.addEventListener('pointerup',onUp);el.addEventListener('pointercancel',()=>sx=null)}
 
 /* ---------- textos ---------- */
@@ -268,39 +282,74 @@ function swapFront(zi){const s=slot(),np=getPizza(cur,zi);if(s.pizza!==np){np.ro
 async function pick(){if(busy||mode!=='menu')return;busy=true;ac();S.pop();mode='pick';
   $('actsMenu').classList.add('hide');$('actsPick').classList.remove('hide');$('sizes').classList.remove('hide');$('dots').classList.add('hide');$('arrows').classList.add('hide');
   swapFront(size);if(!arOn)flyCam(camPick());
-  await tween(.7,k=>pickT=k,eIO);busy=false;if(!arOn)controls.enabled=true}
-async function back(){if(busy)return;busy=true;S.pop();if(layersOn){await toggleLayers()}mode='menu';controls.enabled=false;
+  await tween(.7,k=>pickT=k,eIO);busy=false;hint2()}
+async function back(){if(busy)return;busy=true;S.pop();if(layersOn){await collapse()}mode='menu';
   $('actsMenu').classList.remove('hide');$('actsPick').classList.add('hide');$('sizes').classList.add('hide');$('dots').classList.remove('hide');$('arrows').classList.remove('hide');
-  if(!arOn)flyCam(camMenu());await tween(.7,k=>pickT=1-k,eIO);swapFront(0);spin=0;busy=false}
+  if(!arOn)flyCam(camMenu());const p0=pitch,y0=yaw;await tween(.7,k=>{pickT=1-k;pitch=p0*(1-k);yaw=y0*(1-k)},eIO);swapFront(0);yaw=pitch=0;busy=false}
 async function setSize(i){if(i===size||busy)return;ac();S.pop();busy=true;const old=SIZES[size].cm;size=i;updateInfo();
-  const wasL=layersOn;if(wasL){setExplode(slot().pizza,0);layersOn=false;$('bLayers').textContent='🍕 Ver por capas'}
+  const wasL=layersOn;if(wasL){clearLabels();setExplode(slot().pizza,0);layersOn=false;$('bLayers').textContent='🍕 Ver por capas'}
   swapFront(size);const P=slot().pizza,k0=old/SIZES[size].cm;if(!arOn)flyCam(camPick(),.6);
   await tween(.5,k=>P.scale.setScalar(k0+(1-k0)*k),eBack);busy=false;
-  if(wasL)toggleLayers()}
-async function toggleLayers(){const P=slot().pizza;ac();layersOn=!layersOn;$('bLayers').textContent=layersOn?'🍕 Juntar la pizza':'🍕 Ver por capas';
-  if(layersOn){S.up();vib(20);if(!arOn)flyCam(camLayers(),.8)}else{S.down();if(!arOn)flyCam(camPick(),.8)}
-  const a=P.userData.explode,b=layersOn?1:0;await tween(.9,k=>setExplode(P,a+(b-a)*k),eIO)}
+  if(wasL)explode()}
+const plin=k=>{tone(784*2**(k*2/12),800*2**(k*2/12),.16,.16,'triangle');tone(1568*2**(k*2/12),1568*2**(k*2/12),.1,.04,'sine',.02)};
+const eOB=x=>{const c=1.4;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
+async function explode(){const P=slot().pizza;busy=true;{const p0=pitch;tween(.5,k=>pitch=p0*(1-k)+.0*k,eIO)}layersOn=true;$('bLayers').textContent='🍕 Juntar la pizza';S.up();vib(20);
+  if(!arOn)flyCam(camLayers(),.8);layerShow(P,true);P.userData.explode=1;
+  await Promise.all(P.userData.layers.map((l,i)=>wait(i*70).then(()=>tween(.65,k=>setLayer(P,i,k),eOB))));
+  buildLabels(P);for(let k=0;k<labs.length;k++){labs[k].el.classList.add('on');plin(k);vib(8);await wait(170)}busy=false}
+async function collapse(){const P=slot().pizza;busy=true;clearLabels();S.down();
+  const L=P.userData.layers;await Promise.all(L.map((l,i)=>wait((L.length-1-i)*50).then(()=>tween(.5,k=>setLayer(P,i,1-k),eIO))));
+  layerShow(P,false);P.userData.explode=0;S.place();layersOn=false;$('bLayers').textContent='🍕 Ver por capas';if(!arOn&&mode==='pick')flyCam(camPick(),.7);busy=false}
+const toggleLayers=()=>layersOn?collapse():explode();
 $('bPick').onclick=pick;$('bBack').onclick=back;$('bLayers').onclick=()=>{if(!busy)toggleLayers()};
 
-/* etiquetas en español e inglés junto a cada capa */
-const labs=[],tv=new THREE.Vector3(),tr=new THREE.Vector3(),ts=new THREE.Vector3();
-function syncLabels(){const P=slots.length?slot().pizza:null;const show=mode==='pick'&&P&&P.userData.explode>.6;
-  const L=P?P.userData.layers:[];while(labs.length<L.length){const d=document.createElement('div');d.className='lab';d.innerHTML='<span class="dt"></span><span class="ln"></span><span class="tx"><b></b><i></i></span>';$('labels').appendChild(d);labs.push(d)}
-  const cam=arOn?renderer.xr.getCamera():camera;tr.setFromMatrixColumn(cam.matrixWorld,0).normalize();
-  labs.forEach((d,i)=>{const l=L[i];if(!show||!l){d.classList.remove('on');return}
-    const side=i%2?-1:1;l.obj.getWorldPosition(tv);P.getWorldScale(ts);tv.y+=(l.key==='crust'?.012:.004)*ts.y;
-    tv.addScaledVector(tr,side*P.userData.R*.8*ts.x);tv.project(cam);
-    let x=(tv.x+1)/2*innerWidth;const y=(1-tv.y)/2*innerHeight;
-    d.querySelector('b').textContent=LAYER_NAMES[l.key][0];d.querySelector('i').textContent=LAYER_NAMES[l.key][1];
-    d.classList.toggle('left',side<0);const w=d.offsetWidth||120;x=side>0?Math.min(x,innerWidth-w-6):Math.max(x,w+6);d.style.left=x+'px';d.style.top=y+'px';d.classList.toggle('on',tv.z<1)})}
+/* etiquetas en español e inglés: el punto cae sobre una pieza real de cada capa */
+let labs=[];const tv=new THREE.Vector3(),tr=new THREE.Vector3(),o0=new THREE.Vector3(),o1=new THREE.Vector3(),loc=new THREE.Vector3();
+function buildLabels(P){clearLabels();labs=P.userData.layers.map((l,k)=>{const el=document.createElement('div');el.className='lab';
+  el.innerHTML='<span class="dt"></span><span class="ln"></span><span class="tx"><b></b><i></i></span>';el.querySelector('b').textContent=LAYER_NAMES[l.key][0];el.querySelector('i').textContent=LAYER_NAMES[l.key][1];
+  $('labels').appendChild(el);return {el,l,k,left:k%2===1,flipped:false}})}
+function clearLabels(){labs.forEach(L=>L.el.remove());labs=[]}
+function anchorLocal(L,dir){const l=L.l,P=slot().pizza,R=P.userData.R;
+  if(l.key==='crust')return loc.set(dir.x*(R-.016),topH(R-.016,R),dir.z*(R-.016));
+  if(l.key==='sauce')return loc.set(dir.x*R*.62,0,dir.z*R*.62);
+  if(l.key==='cheese')return loc.set(dir.x*R*.5,0,dir.z*R*.5);
+  const pts=l.obj.userData.pts;if(!pts||!pts.length)return loc.set(0,0,0);
+  let best=pts[0],bv=-9;for(const q of pts){const v=(q.x*dir.x+q.z*dir.z)/R-Math.abs(q.x*dir.z-q.z*dir.x)/R*.35;if(v>bv){bv=v;best=q}}return loc.copy(best)}
+function syncLabels(){if(!labs.length)return;const cam=arOn?(renderer.xr.getCamera().cameras?.[0]||renderer.xr.getCamera()):camera;
+  tr.setFromMatrixColumn(cam.matrixWorld,0).normalize();const W=innerWidth,H=innerHeight,boxes=[];
+  for(const L of labs){const side=L.left?-1:1;
+    // dirección "hacia el lado" de la pantalla, medida dentro de la capa
+    L.l.obj.getWorldPosition(o0);o1.copy(o0).addScaledVector(tr,side);L.l.obj.worldToLocal(o0);L.l.obj.worldToLocal(o1);
+    const dir=o1.sub(o0);dir.y=0;dir.normalize();
+    tv.copy(anchorLocal(L,dir));L.l.obj.localToWorld(tv);tv.project(cam);
+    const x=(tv.x+1)/2*W,y=(1-tv.y)/2*H,tx=L.el.querySelector('.tx'),w=tx.offsetWidth,h=tx.offsetHeight;
+    // el punto queda fijo sobre la pieza; el letrero va donde quepa y una línea los une
+    const fitR=x+34+w<W-6,fitL=x-34-w>6;let bx,by=y-h/2;
+    bx=L.left?(fitL?x-34-w:6):(fitR?x+34:W-w-6);
+    boxes.push({L,x,y,tx,w,h,bx,by:Math.max(70,Math.min(H-h-6,by))})}
+  // que los letreros no se monten unos sobre otros
+  const order=[...boxes].sort((a,b)=>b.y-a.y);
+  for(let i=0;i<order.length;i++)for(let j=0;j<i;j++){const a=order[i],b=order[j];
+    if(a.bx<b.bx+b.w&&b.bx<a.bx+a.w&&a.by+a.h+4>b.by&&a.by<b.by+b.h+4)a.by=b.by-a.h-4}
+  for(const b of boxes){const {L,x,y,tx,w,h,bx,by}=b;
+    const ex=bx+w/2<x?bx+w:bx,ey=by+h/2,len=Math.hypot(ex-x,ey-y),ang=Math.atan2(ey-y,ex-x);
+    L.el.style.transform=`translate(${x}px,${y}px)`;tx.style.transform=`translate(${bx-x}px,${by-y}px)`;
+    const ln=L.el.querySelector('.ln');ln.style.width=Math.max(0,len)+'px';ln.style.transform=`rotate(${ang}rad)`}}
 
 /* ---------- cámara en la pantalla ---------- */
 const wide=()=>innerWidth>=760&&innerWidth>innerHeight,port=()=>innerWidth<innerHeight;
 function camMenu(){const f=port()?1.75:1.2,x=wide()?.2:0;return {p:new THREE.Vector3(x,.5*f,FRONT+.62*f),t:new THREE.Vector3(x,port()?-.1:0,FRONT*.45)}}
 function camPick(){const R=SIZES[2].cm/200,d=(port()?R*3.7+.24:R*2.9+.2),x=wide()?R*.8:0;return {p:new THREE.Vector3(x,d*.82,FRONT+d*.6),t:new THREE.Vector3(x,port()?-.06:0,FRONT+(port()?.02:0))}}
-function camLayers(){const P=getPizza(cur,size),R=P.userData.R,h=(P.userData.layers.length-1)*gapOf(P),d=(port()?R*3.6+.5:R*2.6+.35)+h*1.05,x=wide()?R*.9:0;
-  return {p:new THREE.Vector3(x,h*.5+d*.42,FRONT+d*.95),t:new THREE.Vector3(x,h*.48-(port()?.1:0),FRONT)}}
+function camLayers(){const P=getPizza(cur,size),R=P.userData.R,h=(P.userData.layers.length-1)*gapOf(P),d=(port()?R*4.1+.5:R*2.6+.34)+h*1.1,x=wide()?R*.9:0;
+  return {p:new THREE.Vector3(x,h*.5+d*.34,FRONT+d*.94),t:new THREE.Vector3(x,h*.5-(port()?.11:0),FRONT)}}
 async function flyCam(c,dur=.9){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,c.p,k);controls.target.lerpVectors(t0,c.t,k)},eIO)}
+
+function hint2(){if(sessionStorage.getItem('h2'))return;sessionStorage.setItem('h2',1);const h=$('hint');h.textContent='Gírala con el dedo como quieras';h.classList.remove('hide');setTimeout(()=>h.classList.add('hide'),2200)}
+/* música de fondo, suave */
+const song=$('song');song.volume=.16;let musicOn=true,musicStarted=false;
+function startMusic(){if(musicStarted||!musicOn)return;musicStarted=true;song.play().then(()=>$('music').textContent='🔊').catch(()=>{musicStarted=false})}
+$('music').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStarted=false;startMusic()}else{song.pause();$('music').textContent='🔇'}};
+document.addEventListener('pointerdown',()=>startMusic(),{once:false});
 
 /* ---------- realidad aumentada ---------- */
 let arOn=false,session=null,hitSrc=null,placed=false;
@@ -321,7 +370,7 @@ ctrl.addEventListener('select',async()=>{if(!arOn||placed||!reticle.visible)retu
   const a=Math.atan2(cp.x-world.position.x,cp.z-world.position.z);world.rotation.y=a;
   // la pizza de enfrente queda justo donde tocaste; el círculo queda detrás
   world.position.sub(new THREE.Vector3(0,0,FRONT).applyAxisAngle(new THREE.Vector3(0,1,0),a));
-  world.visible=true;$('info').classList.remove('hide');$('actsMenu').classList.remove('hide');$('arrows').classList.remove('hide');$('swipe').classList.add('on');
+  world.visible=true;$('info').classList.remove('hide');$('actsMenu').classList.remove('hide');$('arrows').classList.remove('hide');$('swipe').classList.add('on');$('note').textContent='Desliza para pasar las pizzas · Toca una para escogerla';
   world.scale.setScalar(.001);await tween(.7,k=>world.scale.setScalar(Math.max(.001,eBack(k))))});
 $('exitAR').onclick=()=>session&&session.end();
 
@@ -332,8 +381,8 @@ let last=performance.now();
 renderer.setAnimationLoop((t,frame)=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;runTweens(now);
   if(frame&&hitSrc&&!placed){const ref=renderer.xr.getReferenceSpace(),res=frame.getHitTestResults(hitSrc);if(res.length){reticle.visible=true;reticle.matrix.fromArray(res[0].getPose(ref).transform.matrix)}else reticle.visible=false}
   if(slots.length){layoutRing();
-    slots.forEach(o=>{if(o.i!==cur||mode==='menu')o.pizza.rotation.y+=dt*.15});
-    if(mode==='pick'){const p=slot().pizza;if(arOn)p.rotation.y+=(spin-p.rotation.y)*.2;else p.rotation.y+=dt*.06}}
+    const s0=slot();s0.pizza.rotation.y+=(yaw-s0.pizza.rotation.y)*.25;s0.holder.rotation.x+=(pitch-s0.holder.rotation.x)*.25;
+    slots.forEach(o=>{if(o!==s0)o.holder.rotation.x=0})}
   if(!arOn)controls.update();
   syncLabels();
   renderer.render(scene,camera)});
@@ -343,10 +392,10 @@ makeAssets();buildRing();updateInfo();
 {const c=camMenu();camera.position.copy(c.p);controls.target.copy(c.t)}
 $('load').classList.add('hide');
 let arOK=false;try{arOK=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
-if(arOK)$('bAR').onclick=startAR;
+if(arOK){$('bAR').onclick=startAR;$('note').textContent='Desliza para pasar las pizzas · Toca una para escogerla'}
 else if(isIOS){const u=new URL(location.href);u.hash='';$('bIOS').href='https://appclip.needle.tools/ar?url='+encodeURIComponent(u.href)+'&returnTo='+encodeURIComponent(u.href);$('bAR').classList.add('hide');$('bIOS').classList.remove('hide')}
 else{$('bAR').disabled=true;$('note').textContent='Para verla sobre tu mesa, ábrela en el teléfono con Chrome (Android) o Safari (iPhone).'}
-window.__t={next:()=>rotateTo(cur+1),go:i=>rotateTo(i),pick,back,size:setSize,layers:toggleLayers};
+window.__t={proj:()=>{const v=new THREE.Vector3();slots[cur].holder.getWorldPosition(v);const w=v.clone();v.project(camera);return {w:w.toArray(),sx:(v.x+1)/2*innerWidth,sy:(1-v.y)/2*innerHeight,cam:camera.position.toArray(),fov:camera.fov,asp:camera.aspect,cw:canvas.clientWidth,ch:canvas.clientHeight,ih:innerHeight}},dbg:(x=195,y=330)=>{const cam=camera;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(slots.map(o=>o.holder),true)[0];let o=h&&h.object,d=0;while(o&&!slots.some(sl=>sl.holder===o)){o=o.parent;d++}return {hit:!!h,d,slot:slots.findIndex(q=>q.holder===o),cur};ray.setFromCamera(ndc,cam);return {n:ray.intersectObjects(slots.map(o=>o.holder),true).length,busy,mode}},tap:(x,y)=>tapAt(x,y),next:()=>rotateTo(cur+1),go:i=>rotateTo(i),pick,back,size:setSize,layers:toggleLayers};
 </script>
 </body>
 </html>
