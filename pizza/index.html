@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pizzas en 3D · Bonna Pizza</title>
+<meta name="description" content="Demo: escoge tu pizza y su tamaño en 3D, mírala armarse ingrediente por ingrediente y ponla en tu mesa a tamaño real.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Dancing+Script:wght@700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff8ec;--yel:#f6d23a;--red:#d8262b;--blue:#1f4fa8;--mute:#cfc6b6;--card:#151515e6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font:16px/1.45 "DM Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;background:#111 url(tex/pizarra.jpg) center/cover}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,a.btn{font:700 16px/1 "DM Sans",sans-serif;border:0;border-radius:999px;min-height:50px;padding:0 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+button:disabled{opacity:.45}
+.pri{background:var(--yel);color:#1a1405}
+.sec{background:#ffffff1c;color:var(--ink);border:1px solid #ffffff40;backdrop-filter:blur(6px)}
+.hide{display:none!important}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+#ui.ar{background:none}
+.top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.logo{display:flex;flex-direction:column;align-items:flex-start}
+.logo b{font:700 30px/1 "Dancing Script",cursive;color:#fff;background:var(--blue);border-radius:50%;padding:8px 18px 10px;text-shadow:2px 2px 0 var(--red),-1px -1px 0 #fff3;box-shadow:0 4px 18px #0008}
+.logo small{font:500 11px/1 Oswald,sans-serif;letter-spacing:2px;color:var(--mute);margin:6px 0 0 14px}
+.tag{font:500 12px/1 "DM Sans";background:var(--red);color:#fff;border-radius:6px;padding:4px 8px}
+#exitAR{pointer-events:auto;min-height:40px;font-size:14px;padding:0 14px}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 14px max(14px,env(safe-area-inset-bottom));display:grid;gap:10px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+#info{background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px #0008}
+#info .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#name{font:700 30px/1 Oswald,sans-serif;color:var(--yel);letter-spacing:.5px;text-transform:uppercase}
+#price{font:700 28px/1 Oswald,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#desc{color:#e7dfd1;font-size:14.5px;margin:6px 0 10px}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sizes button{flex-direction:column;gap:3px;min-height:60px;border-radius:14px;background:#ffffff14;color:var(--ink);border:1.5px solid #ffffff2e;padding:6px 4px}
+.sizes button b{font:700 19px/1 Oswald,sans-serif}
+.sizes button span{font-size:12px;color:var(--mute)}
+.sizes button[aria-pressed=true]{background:var(--yel);color:#1a1405;border-color:var(--yel)}
+.sizes button[aria-pressed=true] span{color:#3d3410}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.arrows{position:absolute;left:0;right:0;top:40%;display:flex;justify-content:space-between;padding:0 8px;pointer-events:none}
+.arrows button{pointer-events:auto;width:48px;min-height:48px;padding:0;font-size:22px}
+#step{position:absolute;left:50%;top:max(96px,calc(env(safe-area-inset-top) + 86px));transform:translateX(-50%);text-align:center;pointer-events:none;width:92%}
+#step .t{font:700 clamp(26px,8vw,40px)/1.05 Oswald,sans-serif;color:var(--yel);text-transform:uppercase;text-shadow:0 3px 0 #000a,0 0 20px #000}
+#step .s{font-size:15px;color:#fff;text-shadow:0 2px 8px #000;margin-top:4px}
+#step.pop .t{animation:pop .45s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+#hint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:#000b;border-radius:14px;padding:10px 14px;text-align:center;max-width:86%;font-size:15px}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;background:#111d}
+#load .bar{width:200px;height:6px;border-radius:4px;background:#fff2;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .3s}
+.note{font-size:12.5px;color:var(--mute);text-align:center}
+@media (min-width:760px) and (min-aspect-ratio:1/1){.bottom{left:auto;right:24px;bottom:50%;width:400px;transform:translateY(50%)}.arrows{right:440px}#step{left:calc(50% - 210px)}}
+.acts{grid-template-columns:1.25fr 1fr}.acts button,.acts a{font-size:15px;padding:0 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><div class="logo"><b>Bonna Pizza</b></div><div class="bar"><i id="lb"></i></div><div class="note" id="lt">Preparando el horno…</div></div>
+
+<div id="ui">
+  <div class="top">
+    <div class="logo"><b>Bonna Pizza</b><small>SINCE 1998 · MENÚ 3D</small></div>
+    <span class="tag" id="demoTag">Demo</span>
+    <button id="exitAR" class="sec hide" type="button">Salir de la cámara</button>
+  </div>
+  <div class="arrows" id="arrows"><button class="sec" id="prev" type="button" aria-label="Pizza anterior">‹</button><button class="sec" id="next" type="button" aria-label="Pizza siguiente">›</button></div>
+  <div id="step" class="hide"><div class="t" id="stT"></div><div class="s" id="stS"></div></div>
+  <div id="hint" class="hide"></div>
+  <div class="bottom">
+    <div id="info">
+      <div class="row"><div id="name">Sicilia</div><div id="price">$16.00</div></div>
+      <div id="desc"></div>
+      <div class="sizes" id="sizes"></div>
+    </div>
+    <div class="acts" id="acts">
+      <button class="pri" id="bMake" type="button">▶ Cómo se prepara</button>
+      <button class="sec" id="bAR" type="button">📷 En mi mesa</button>
+      <a class="btn sec hide" id="bIOS" href="#">📷 En mi mesa</a>
+    </div>
+    <button class="sec hide" id="bBack" type="button">← Escoger otra pizza</button>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"../menu-3d/lib/three.module.js","three/addons/":"../menu-3d/lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------- menú (cámbialo aquí para otro restaurante) ---------- */
+const SIZES=[{cm:25,slices:8},{cm:32,slices:8},{cm:42,slices:12}];
+const PIZZAS=[
+  {key:'sicilia',name:'Sicilia',desc:'Salsa de la casa, mozzarella y peperoni.',prices:[13,16,22]},
+  {key:'capreccia',name:'Capreccia',desc:'Salsa de la casa, mozzarella, ruedas de tomate, albahaca, pimienta y aceite de oliva.',prices:[15,18,24]},
+];
+const $=id=>document.getElementById(id);
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
+/* ---------- sonidos ---------- */
+let actx;const ac=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}return actx};
+function tone(f0,f1,dur,vol,type='sine',delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+function noise(dur,f,vol,q=1,f2,type='bandpass',delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,n=a.createBufferSource(),b=a.createBuffer(1,Math.max(1,a.sampleRate*dur|0),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const bp=a.createBiquadFilter();bp.type=type;bp.frequency.setValueAtTime(f,t);if(f2)bp.frequency.exponentialRampToValueAtTime(f2,t+dur);bp.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.05,dur*.2));g.gain.exponentialRampToValueAtTime(.001,t+dur);n.buffer=b;n.connect(bp).connect(g).connect(a.destination);n.start(t)}
+const S={
+  whoosh:()=>noise(.45,300,.35,1,1500),
+  thud:()=>{tone(120,45,.25,.5);noise(.18,400,.25,.8,150,'lowpass')},
+  plop:(d=0)=>{tone(420+Math.random()*120,180,.09,.18,'sine',d)},
+  sauce:()=>noise(1.6,700,.12,.6,400,'lowpass'),
+  rain:()=>{for(let i=0;i<14;i++)noise(.06,3000+Math.random()*2000,.05,3,null,'bandpass',i*.07)},
+  sizzle:()=>noise(3,4500,.12,.5,6500,'highpass'),
+  zip:(d=0)=>noise(.3,1800,.18,2,900,'bandpass',d),
+  ding:()=>{tone(1318,1318,.6,.15,'sine');tone(1760,1760,.8,.1,'sine',.12)},
+  pop:()=>tone(600,900,.08,.12,'triangle'),
+};
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ---------- escena ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.01,30);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=.35;controls.maxDistance=2.2;controls.maxPolarAngle=1.35;controls.minPolarAngle=.15;controls.target.set(0,.02,0);
+scene.add(new THREE.HemisphereLight(0xfff4e0,0x3a2a1c,.55));
+const key=new THREE.DirectionalLight(0xfff1dc,2.2);key.position.set(.6,1.4,.8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-.7,right:.7,top:.7,bottom:-.7,near:.2,far:4});key.shadow.bias=-.0003;key.shadow.radius=4;scene.add(key);
+const oven=new THREE.PointLight(0xff7a2a,0,1.2,1.6);oven.position.set(0,.18,0);scene.add(oven);
+const world=new THREE.Group();scene.add(world);
+const shadowFloor=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.ShadowMaterial({opacity:.45}));shadowFloor.rotation.x=-Math.PI/2;shadowFloor.receiveShadow=true;world.add(shadowFloor);
+
+const texL=new THREE.TextureLoader();let loaded=0;const TOTAL=8;
+function tex(f,srgb=true){return new Promise(res=>texL.load(f,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;loaded++;$('lb').style.width=(loaded/TOTAL*100)+'%';res(t)},undefined,()=>{loaded++;res(null)}))}
+const T={};
+
+/* ---------- forma de la pizza ---------- */
+// altura de la superficie a una distancia r del centro (en metros)
+const topH=(r,R)=>.0055+.0135*Math.exp(-(((r-(R-.014))/.0098)**2))+(r<R-.014?.0012*Math.exp(-(((r-(R-.03))/.012)**2)):0);
+const edgeWob=a=>1+.010*Math.sin(5*a+.7)+.006*Math.sin(11*a+2.1)+.004*Math.sin(17*a);
+function wedgeGeo(R,a0,a1){
+  const NR=44,NA=Math.max(6,Math.ceil((a1-a0)/(Math.PI*2)*120)),pos=[],uv=[],idx=[],gT=[],gS=[];
+  const vid=(x,y,z,u,v)=>{pos.push(x,y,z);uv.push(u,v);return pos.length/3-1};
+  // superficie de arriba
+  const grid=[];
+  for(let i=0;i<=NR;i++){const t=i/NR,r=R*Math.pow(t,.85);grid.push([]);
+    for(let j=0;j<=NA;j++){const a=a0+(a1-a0)*j/NA,w=edgeWob(a),x=Math.cos(a)*r*w,z=Math.sin(a)*r*w;grid[i].push(vid(x,topH(r,R),z,.5+Math.cos(a)*r/(2*R)*.982,.5-Math.sin(a)*r/(2*R)*.982))}}
+  for(let i=0;i<NR;i++)for(let j=0;j<NA;j++){const A=grid[i][j],B=grid[i+1][j],C=grid[i+1][j+1],D=grid[i][j+1];gT.push(A,C,B,A,D,C)}
+  // borde exterior y fondo
+  const edgeTop=grid[NR],edgeBot=[],bot=[];
+  for(let j=0;j<=NA;j++){const a=a0+(a1-a0)*j/NA,w=edgeWob(a),x=Math.cos(a)*R*w*.985,z=Math.sin(a)*R*w*.985;edgeBot.push(vid(x,.0008,z,0,0));bot.push(vid(x,0,z,0,0))}
+  for(let j=0;j<NA;j++){gS.push(edgeTop[j],edgeTop[j+1],edgeBot[j+1],edgeTop[j],edgeBot[j+1],edgeBot[j])}
+  const c0=vid(0,0,0,0,0);for(let j=0;j<NA;j++)gS.push(c0,bot[j],bot[j+1]);
+  // caras de corte (se ven al separar los trozos)
+  for(const [col,flip] of [[0,false],[NA,true]]){const top=[],low=[];
+    for(let i=0;i<=NR;i++){const p=grid[i][col];top.push(p);low.push(vid(pos[p*3],0,pos[p*3+2],0,0))}
+    for(let i=0;i<NR;i++){const q=[top[i],top[i+1],low[i+1],low[i]];if(flip)gS.push(q[0],q[2],q[1],q[0],q[3],q[2]);else gS.push(q[0],q[1],q[2],q[0],q[2],q[3])}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex([...gT,...gS]);g.addGroup(0,gT.length,0);g.addGroup(gT.length,gS.length,1);g.computeVertexNormals();
+  // normales lisas en la superficie (sin rayas entre trozos)
+  const nA=g.attributes.normal,nv=new THREE.Vector3();
+  for(let i=0;i<=NR;i++){const r=R*Math.pow(i/NR,.85),dh=(topH(Math.min(R,r+.0005),R)-topH(Math.max(0,r-.0005),R))/.001;
+    for(let j=0;j<=NA;j++){const a=a0+(a1-a0)*j/NA;nv.set(-dh*Math.cos(a),1,-dh*Math.sin(a)).normalize();nA.setXYZ(grid[i][j],nv.x,nv.y,nv.z)}}
+  return g}
+
+/* material de arriba: mezcla masa → salsa → queso → horneado */
+function topMaterial(){
+  const m=new THREE.MeshStandardMaterial({map:T.dough,color:0xe6e1da,roughness:.85,metalness:0});
+  m.userData.u={tSauce:{value:T.sauce},tCheese:{value:T.cheese},tBaked:{value:T.baked||T.cheese},uSauce:{value:0},uCheese:{value:0},uBake:{value:0},uGlow:{value:0},uCheeseTint:{value:0}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,m.userData.u);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform sampler2D tSauce,tCheese,tBaked;uniform float uSauce,uCheese,uBake,uGlow,uCheeseTint;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return vn(p)*.55+vn(p*2.1)*.28+vn(p*4.3)*.17;}
+float mS,mC,mB;`).replace('#include <map_fragment>',`
+vec2 pp=vMapUv*2.-1.;float rr=length(pp),aa=atan(pp.y,pp.x)/6.2831853+.5;
+float sk=rr*.9+.1*fract(aa+rr*2.2);
+mS=1.-smoothstep(uSauce*1.12-.07,uSauce*1.12,sk);
+float nc=fbm(pp*9.+3.);mC=smoothstep(nc-.12,nc+.12,uCheese*1.25-.12);
+float nb=fbm(pp*5.+7.);mB=smoothstep(nb-.18,nb+.18,uBake*1.45-.25);
+vec4 c0=texture2D(map,vMapUv);vec3 col=c0.rgb;
+col=mix(col,texture2D(tSauce,vMapUv).rgb,mS);
+col=mix(col,texture2D(tCheese,vMapUv).rgb,mC);
+col=mix(col,texture2D(tBaked,vMapUv).rgb,mB);
+diffuseColor.rgb*=col;`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+roughnessFactor*=mix(1.,.5,max(mS*(1.-mC),mB*.85*step(rr,.9)));`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+totalEmissiveRadiance+=vec3(1.,.36,.06)*uGlow*(.25+.75*fbm(pp*7.+uGlow*3.))*.55;`)};
+  m.customProgramCacheKey=()=>'pizzaTop';return m}
+const SIDE_RAW=new THREE.Color(0xe9dcc2),SIDE_BAKED=new THREE.Color(0xc48a4c);
+
+/* ---------- ingredientes ---------- */
+let rngS=1;const rnd=()=>{rngS=(rngS*16807)%2147483647;return (rngS-1)/2147483646};
+function scatter(R,count,rad,margin,seed){rngS=seed;const out=[];let tries=0;
+  while(out.length<count&&tries<6000){tries++;const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(R-margin-rad);const x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(out.every(p=>Math.hypot(p.x-x,p.z-z)>rad*1.85))out.push({x,z,rot:rnd()*Math.PI*2,s:.9+rnd()*.2})}return out}
+const M={};
+function makeMats(){
+  M.pepTop=new THREE.MeshStandardMaterial({map:T.pep,alphaTest:.5,roughness:.45});
+  M.pepSide=new THREE.MeshStandardMaterial({color:0x7d1a12,roughness:.5});
+  M.tomTop=new THREE.MeshStandardMaterial({map:T.tom,alphaTest:.5,roughness:.3});
+  M.tomSide=new THREE.MeshStandardMaterial({color:0xc32718,roughness:.35});
+  M.basil=new THREE.MeshStandardMaterial({map:T.basil,alphaTest:.45,side:THREE.DoubleSide,roughness:.5});
+  M.pepper=new THREE.MeshStandardMaterial({color:0x1d1611,roughness:.9});
+  M.shred=new THREE.MeshStandardMaterial({color:0xf6efd9,roughness:.65});
+  M.oil=new THREE.MeshPhysicalMaterial({color:0xd8b23a,roughness:.04,clearcoat:1,transparent:true,opacity:.6});
+  M.boardTop=new THREE.MeshStandardMaterial({map:T.board,roughness:.75});
+  M.boardSide=new THREE.MeshStandardMaterial({color:0x7a4a24,roughness:.8});
+  M.metal=new THREE.MeshStandardMaterial({color:0xdadde2,metalness:1,roughness:.22});
+  M.handle=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:.5});
+  M.string=new THREE.MeshStandardMaterial({color:0xf3e2a8,roughness:.4});
+  M.flour=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false});
+  M.drop=new THREE.MeshStandardMaterial({color:0xb81d12,roughness:.25});
+}
+const pepGeo=(()=>{const g=new THREE.CylinderGeometry(.021,.021,.0022,40,1);return g})();
+const tomGeo=new THREE.CylinderGeometry(.025,.025,.003,40,1);
+const basilGeo=(()=>{const g=new THREE.PlaneGeometry(.042,.042,8,8);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,Math.abs(x)*Math.abs(x)*6)}g.rotateX(-Math.PI/2);g.computeVertexNormals();return g})();
+const shredGeo=new THREE.BoxGeometry(.0018,.0014,.011);
+
+/* ---------- una pizza ---------- */
+function buildPizza(style,sizeI){
+  const R=SIZES[sizeI].cm/200,N=SIZES[sizeI].slices,P=new THREE.Group();
+  P.userData={style,sizeI,R,N};
+  // tabla de madera
+  const bR=R+.028,board=new THREE.Mesh(new THREE.CylinderGeometry(bR,bR*.99,.018,72),[M.boardSide,M.boardTop,M.boardSide]);board.position.y=.009;board.castShadow=board.receiveShadow=true;P.add(board);P.userData.board=board;
+  const pz=new THREE.Group();pz.position.y=.0185;P.add(pz);P.userData.pz=pz;
+  const top=topMaterial(),side=new THREE.MeshStandardMaterial({color:SIDE_RAW.clone(),roughness:.85});
+  const wedges=[];for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2;const w=new THREE.Group();const m=new THREE.Mesh(wedgeGeo(R,a0,a1),[top,side]);m.castShadow=m.receiveShadow=true;w.add(m);w.userData={a0,a1,mid:(a0+a1)/2};pz.add(w);wedges.push(w)}
+  P.userData.top=top;P.userData.side=side;P.userData.wedges=wedges;
+  // ingredientes, cada uno pegado al trozo donde cae
+  const wedgeOf=(x,z)=>{let a=Math.atan2(z,x);if(a<0)a+=Math.PI*2;return wedges[Math.min(N-1,Math.floor(a/(Math.PI*2)*N))]};
+  const tops=[];const area=Math.PI*R*R;
+  const add=(mesh,x,z,y,kind,delay)=>{const w=wedgeOf(x,z);mesh.position.set(x,y,z);mesh.userData={x,z,y,kind,delay};mesh.castShadow=true;w.add(mesh);tops.push(mesh);return mesh};
+  if(style==='sicilia'){
+    scatter(R,Math.round(area*300),.021,.026,7+sizeI).forEach((p,i)=>{const m=new THREE.Mesh(pepGeo,[M.pepSide,M.pepTop,M.pepSide]);m.rotation.y=p.rot;m.scale.setScalar(p.s);add(m,p.x,p.z,topH(Math.hypot(p.x,p.z),R)+.0035,'pep',i)})}
+  else{
+    scatter(R,Math.round(area*165),.025,.026,11+sizeI).forEach((p,i)=>{const m=new THREE.Mesh(tomGeo,[M.tomSide,M.tomTop,M.tomSide]);m.rotation.y=p.rot;add(m,p.x,p.z,topH(Math.hypot(p.x,p.z),R)+.0038,'tom',i)});
+    scatter(R,Math.round(area*190),.016,.03,23+sizeI).forEach((p,i)=>{const m=new THREE.Mesh(basilGeo,M.basil);m.rotation.y=p.rot;m.scale.setScalar(p.s*.95);add(m,p.x,p.z,topH(Math.hypot(p.x,p.z),R)+.0068,'basil',i)});
+    // pimienta
+    rngS=91;const pc=Math.round(area*2400),pg=new THREE.SphereGeometry(.0007,5,4);for(let i=0;i<pc;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(R-.03);const m=new THREE.Mesh(pg,M.pepper);add(m,Math.cos(a)*r,Math.sin(a)*r,topH(r,R)+.0045,'pepper',i)}
+    // aceite de oliva en espiral
+    const pts=[];const turns=3.2;for(let i=0;i<=220;i++){const t=i/220,a=t*turns*Math.PI*2,r=(R-.03)*(1-t*.92)*(1+.04*Math.sin(t*40));pts.push(new THREE.Vector3(Math.cos(a)*r,topH(r,R)+.0075,Math.sin(a)*r))}
+    const oil=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),600,.0011,6),M.oil);oil.userData={kind:'oil'};pz.add(oil);P.userData.oil=oil}
+  P.userData.tops=tops;
+  return P}
+
+function setDone(P){const u=P.userData.top.userData.u;u.uSauce.value=u.uCheese.value=u.uBake.value=1;u.uGlow.value=0;P.userData.side.color.copy(SIDE_BAKED);
+  P.userData.tops.forEach(m=>{m.visible=true;m.position.set(m.userData.x,m.userData.y-(m.userData.kind==='basil'?0:.0008),m.userData.z);m.scale.y=Math.min(m.scale.y,1)});bakeLook(1);
+  if(P.userData.oil){P.userData.oil.visible=true;P.userData.oil.geometry.setDrawRange(0,Infinity)}
+  P.userData.wedges.forEach(w=>{w.position.set(0,0,0);w.rotation.set(0,0,0)});P.userData.pz.visible=true;P.userData.pz.position.y=.0185}
+function bakeLook(k){M.pepTop.color.setRGB(1-.28*k,1-.32*k,1-.3*k);M.pepSide.color.setHex(0x7d1a12).lerp(new THREE.Color(0x4a0e09),k);M.tomTop.color.setRGB(1,1-.12*k,1-.15*k)}
+function setEmpty(P){const u=P.userData.top.userData.u;u.uSauce.value=u.uCheese.value=u.uBake.value=u.uGlow.value=0;P.userData.side.color.copy(SIDE_RAW);bakeLook(0);
+  P.userData.tops.forEach(m=>m.visible=false);if(P.userData.oil)P.userData.oil.visible=false;P.userData.pz.visible=false;
+  P.userData.wedges.forEach(w=>{w.position.set(0,0,0);w.rotation.set(0,0,0)})}
+
+/* ---------- animaciones ---------- */
+const tweens=[];
+function tween(dur,fn,delay=0,ease=x=>x){return new Promise(res=>tweens.push({t0:performance.now()+delay*1000,dur:dur*1000,fn,ease,res}))}
+function runTweens(now){for(let i=tweens.length-1;i>=0;i--){const t=tweens[i];if(now<t.t0)continue;const k=Math.min(1,(now-t.t0)/t.dur);t.fn(t.ease(k));if(k>=1){tweens.splice(i,1);t.res()}}}
+const eOut=x=>1-(1-x)**3,eIO=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,eBack=x=>{const c=1.70158;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
+const wait=s=>new Promise(r=>setTimeout(r,s*1000));
+function bounceY(k,y0,y1){if(k<.72){const t=k/.72;return y0+(y1-y0)*t*t}const t=(k-.72)/.28;return y1+Math.sin(t*Math.PI)*(y0-y1)*.035}
+
+/* partículas (harina, vapor, gotas) */
+const parts=[];
+const steamTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function puff(parent,x,y,z,n,col,size,up,life){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,color:col,transparent:true,depthWrite:false,opacity:0}));s.position.set(x+(Math.random()-.5)*size*2,y,z+(Math.random()-.5)*size*2);s.scale.setScalar(size);parent.add(s);
+  parts.push({s,v:new THREE.Vector3((Math.random()-.5)*.08,up*(.5+Math.random()),(Math.random()-.5)*.08),t0:performance.now()+Math.random()*life*400,life:life*1000,size})}}
+function stepParts(now,dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];const k=(now-p.t0)/p.life;if(k<0)continue;if(k>=1){p.s.parent.remove(p.s);p.s.material.dispose();parts.splice(i,1);continue}
+  p.s.position.addScaledVector(p.v,dt);p.s.material.opacity=Math.sin(k*Math.PI)*.7;p.s.scale.setScalar(p.size*(1+k*2.5))}}
+
+/* cortador de pizza */
+function makeCutter(){const g=new THREE.Group();const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.033,.033,.0025,48),M.metal);wheel.rotation.z=Math.PI/2;g.add(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.012,20),M.handle);hub.rotation.z=Math.PI/2;g.add(hub);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.006,.006,.05),M.metal);arm.position.set(.007,.02,-.03);arm.rotation.x=.6;g.add(arm);
+  const h=new THREE.Mesh(new THREE.CylinderGeometry(.009,.011,.1,20),M.handle);h.rotation.x=Math.PI/2-.6;h.position.set(.007,.052,-.083);g.add(h);
+  g.userData.wheel=wheel;g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+
+/* ---------- la secuencia de preparación ---------- */
+let playing=false,runId=0;
+function step(t,s=''){$('stT').textContent=t;$('stS').textContent=s;$('step').classList.remove('hide','pop');void $('step').offsetWidth;$('step').classList.add('pop')}
+async function prepare(P){
+  const id=++runId;playing=true;const alive=()=>id===runId;
+  const {R,N,pz,top,side,tops,wedges,oil,style}=P.userData,u=top.userData.u;
+  setEmpty(P);
+  // 1. masa
+  step('Masa fresca','Hecha a mano cada día');
+  pz.visible=true;pz.position.y=.32;pz.rotation.y=0;S.whoosh();
+  await tween(1.1,k=>{pz.position.y=bounceY(k,.32,.0185);pz.rotation.y=(1-k)*Math.PI*3;const sq=k>.72?1+Math.sin((k-.72)/.28*Math.PI)*.06:1;pz.scale.set(sq,1/sq,sq)});
+  if(!alive())return;S.thud();vib(25);puff(P,0,.03,0,14,0xffffff,R*.35,.12,1.2);
+  await wait(.4);
+  // 2. salsa
+  step('Salsa de la casa','Se riega en espiral, como la hace el pizzero');S.sauce();
+  const drops=[];for(let i=0;i<6;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.006+Math.random()*.004,12,10),M.drop);d.position.set((Math.random()-.5)*.03,.22+i*.03,(Math.random()-.5)*.03);P.add(d);drops.push(d)}
+  await tween(.5,k=>drops.forEach((d,i)=>{d.position.y=Math.max(.03,(.22+i*.03)-k*k*.4)}));drops.forEach(d=>P.remove(d));
+  await tween(1.6,k=>u.uSauce.value=k,0,eIO);if(!alive())return;
+  // 3. queso
+  step('Mozzarella fresca','Bien generosa');S.rain();
+  const nSh=Math.round(260*(R/.16)**2),sh=new THREE.InstancedMesh(shredGeo,M.shred,nSh);sh.castShadow=true;P.add(sh);
+  const shD=[];for(let i=0;i<nSh;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(R-.025);shD.push({x:Math.cos(a)*r,z:Math.sin(a)*r,y0:.15+Math.random()*.25,ry:Math.random()*6,rx:(Math.random()-.5)*.6,d:Math.random()*.5,land:topH(r,R)+.02})}
+  const mx=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sv=new THREE.Vector3(1,1,1),pv=new THREE.Vector3();
+  const drawSh=(k,fade)=>{for(let i=0;i<nSh;i++){const s=shD[i];const t=Math.min(1,Math.max(0,(k-s.d)/.5));const y=s.y0+(s.land-s.y0)*t*t;e.set(s.rx*(1-t),s.ry+t*2,0);q.setFromEuler(e);const sc=1-fade;sv.set(sc,sc,sc);mx.compose(pv.set(s.x,y,s.z),q,sv);sh.setMatrixAt(i,mx)}sh.instanceMatrix.needsUpdate=true};
+  await tween(1.2,k=>drawSh(k,0));
+  await tween(.9,k=>{u.uCheese.value=k;drawSh(1,k)});P.remove(sh);sh.dispose();if(!alive())return;
+  // 4. ingredientes
+  const first=tops.filter(m=>m.userData.kind==='pep'||m.userData.kind==='tom');
+  step(style==='sicilia'?'Peperoni':'Ruedas de tomate',style==='sicilia'?'Uno por uno, hasta el borde':'Tomate fresco en rodajas');
+  await dropTops(first,1.6);if(!alive())return;
+  // 5. horno
+  step('Al horno de piedra','Hasta que el queso burbujee');S.sizzle();
+  oven.intensity=0;
+  await tween(2.6,k=>{const g=Math.sin(k*Math.PI);u.uGlow.value=g;oven.intensity=g*3.2;u.uBake.value=eIO(k);side.color.copy(SIDE_RAW).lerp(SIDE_BAKED,k);bakeLook(k);
+    first.forEach(m=>{m.position.y=m.userData.y-.0008*k;if(m.userData.kind==='pep')m.scale.y=1+k*.6})});
+  if(!alive())return;puff(P,0,.04,0,22,0xffffff,R*.3,.16,2.2);
+  // 6. toques finales (Capreccia)
+  if(style==='capreccia'){
+    step('Albahaca, pimienta y aceite de oliva','El toque italiano');
+    await dropTops(tops.filter(m=>m.userData.kind==='basil'),1.1);
+    const pep=tops.filter(m=>m.userData.kind==='pepper');pep.forEach(m=>{m.visible=true;m.position.y=m.userData.y+.12});S.rain();
+    await tween(.8,k=>pep.forEach((m,i)=>{const t=Math.min(1,Math.max(0,k*1.6-(i%20)/20*.6));m.position.y=m.userData.y+.12*(1-t*t)}));
+    oil.visible=true;const cnt=oil.geometry.index.count;S.sauce();
+    await tween(1.4,k=>oil.geometry.setDrawRange(0,Math.floor(cnt*k)),0,eIO);if(!alive())return}
+  // 7. cortar
+  step(`Cortada en ${N} trozos`,'');await cut(P);if(!alive())return;
+  // 8. sacar un trozo con el queso estirado
+  step('¡Lista!',`${PIZZAS[curStyle].name} · ${SIZES[curSize].cm} cm · ${money(PIZZAS[curStyle].prices[curSize])}`);S.ding();vib([30,40,60]);
+  await liftSlice(P);playing=false;
+}
+async function dropTops(list,dur){list.forEach(m=>{m.visible=true;m.position.y=m.userData.y+.25});const n=list.length;
+  await tween(dur,k=>list.forEach((m,i)=>{const st=i/n*.65,t=Math.min(1,Math.max(0,(k-st)/.35));if(t>0&&!m.userData.pl&&t>=.72){m.userData.pl=1;S.plop()}m.position.y=bounceY(t,m.userData.y+.25,m.userData.y);m.rotation.x=(1-t)*1.2}));list.forEach(m=>{m.userData.pl=0;m.rotation.x=0})}
+async function cut(P){const {R,N,wedges}=P.userData,cutter=makeCutter();P.add(cutter);const lines=N/2;
+  for(let i=0;i<lines;i++){const a=i/N*Math.PI*2;cutter.rotation.y=-a+Math.PI/2;S.zip();
+    await tween(.42,k=>{const d=-R*1.08+k*R*2.16;cutter.position.set(Math.cos(a)*d,.0185+.033+.004,Math.sin(a)*d);cutter.userData.wheel.rotation.x=-k*12},0,eIO)}
+  P.remove(cutter);
+  await tween(.35,k=>wedges.forEach(w=>{const m=w.userData.mid;w.position.set(Math.cos(m)*.0022*k,0,Math.sin(m)*.0022*k)}))}
+async function liftSlice(P){const {wedges,R}=P.userData;
+  // el trozo que sale es el que mira hacia la cámara
+  const cw=new THREE.Vector3(),pw=new THREE.Vector3();(arOn?renderer.xr.getCamera():camera).getWorldPosition(cw);P.getWorldPosition(pw);P.worldToLocal(cw.clone());
+  const cl=P.worldToLocal(cw.clone());const ca=Math.atan2(cl.z,cl.x)+.6;let w=wedges[0],best=9;
+  wedges.forEach(x=>{let d=Math.abs(Math.atan2(Math.sin(x.userData.mid-ca),Math.cos(x.userData.mid-ca)));if(d<best){best=d;w=x}});
+  const m=w.userData.mid,dx=Math.cos(m),dz=Math.sin(m);
+  // hilos de queso
+  const strings=[];for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.0011,.0011,1,6),M.string);P.userData.pz.add(c);strings.push({c,f:.25+i*.12,side:i%2?1:-1})}
+  const A=new THREE.Vector3(),B=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),dir=new THREE.Vector3();
+  await tween(1.8,k=>{const out=eOut(k)*R*.3,lift=Math.sin(Math.min(1,k*1.4)*Math.PI*.5)*.05;w.position.set(dx*(out+.0022),lift,dz*(out+.0022));w.rotation.set(0,0,0);
+    const tilt=k*.18;w.rotateOnWorldAxis(new THREE.Vector3(-dz,0,dx),-tilt);
+    strings.forEach((s,i)=>{const a=m+s.side*(.1+i*.02);const r=R*s.f;A.set(Math.cos(a)*r,topH(r,R),Math.sin(a)*r);B.copy(A).applyMatrix4(w.matrix);B.y+=.002;
+      const len=A.distanceTo(B),broke=k>.45+i*.1;s.c.visible=!broke&&len>.002;dir.subVectors(B,A).normalize();s.c.position.copy(A).add(B).multiplyScalar(.5);s.c.quaternion.setFromUnitVectors(up,dir);s.c.scale.set(1-k*.6,len,1-k*.6)})},0,x=>x);
+  strings.forEach(s=>s.c.parent.remove(s.c))}
+
+/* ---------- carrusel ---------- */
+const ring=new THREE.Group();world.add(ring);
+let pizzas=[],curStyle=0,curSize=1,ringA=0,mode='menu',busy=false;
+const RING_R=.62;
+const money=v=>'$'+v.toFixed(2);
+function placeRing(){pizzas.forEach((p,i)=>{const a=i/pizzas.length*Math.PI*2;p.position.set(Math.sin(a)*RING_R,0,Math.cos(a)*RING_R)})}
+function updateInfo(){const p=PIZZAS[curStyle];$('name').textContent=p.name;$('desc').textContent=p.desc;$('price').textContent=money(p.prices[curSize]);
+  $('sizes').querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===curSize);b.querySelector('span').textContent=`${SIZES[i].slices} trozos · ${money(p.prices[i])}`})}
+SIZES.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b>${s.cm} cm</b><span></span>`;b.onclick=()=>setSize(i);$('sizes').appendChild(b)});
+async function rotateTo(i){if(busy||playing)return;busy=true;ac();S.whoosh();const from=ringA;curStyle=(i+pizzas.length)%pizzas.length;let to=-curStyle/pizzas.length*Math.PI*2;
+  while(to-from>Math.PI)to-=Math.PI*2;while(from-to>Math.PI)to+=Math.PI*2;updateInfo();
+  await tween(.8,k=>{ringA=from+(to-from)*k;ring.rotation.y=ringA},0,eIO);busy=false}
+$('prev').onclick=()=>rotateTo(curStyle-1);$('next').onclick=()=>rotateTo(curStyle+1);
+// deslizar con el dedo para pasar de pizza
+let sx=null,sy=null;canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});canvas.addEventListener('pointerup',e=>{if(sx!==null&&mode==='menu'&&!arOn){const dx=e.clientX-sx;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(e.clientY-sy)*1.4)rotateTo(curStyle+(dx<0?1:-1))}sx=null});
+async function setSize(i){if(i===curSize||busy)return;ac();S.pop();const old=pizzas[curStyle],oldR=old.userData.R;curSize=i;updateInfo();
+  runId++;playing=false;$('step').classList.add('hide');
+  const np=buildPizza(PIZZAS[curStyle].key,curSize);setDone(np);np.position.copy(old.position);np.rotation.copy(old.rotation);old.parent.add(np);old.parent.remove(old);pizzas[curStyle]=np;
+  const k0=oldR/np.userData.R;busy=true;if(mode==='menu'&&!arOn)flyCam(camHome(),.7);await tween(.55,k=>np.scale.setScalar(k0+(1-k0)*k),0,eBack);busy=false;
+  if(mode==='make')startMake(true)}
+const wide=()=>innerWidth>=760&&innerWidth>innerHeight;
+function camHome(){const port=innerWidth<innerHeight,f=Math.pow(42/32,1.1),x=wide()?.15:0;return {p:new THREE.Vector3(x,(port?.62:.5)*f,RING_R+(port?.95:.78)*f),t:new THREE.Vector3(x,port?-.07*f:0,RING_R*.8)}}
+function camMake(){const R=pizzas[curStyle].userData.R,port=innerWidth<innerHeight;const d=port?R*4.6+.32:R*3.4+.25,x=wide()?R*.8:0;return {p:new THREE.Vector3(x,d*.8,RING_R+d*.62),t:new THREE.Vector3(x,port?-.04:0,RING_R+(port?.03:0))}}
+async function flyCam(c,dur=1){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,c.p,k);controls.target.lerpVectors(t0,c.t,k)},0,eIO)}
+async function startMake(again){if(busy&&!again)return;ac();mode='make';$('arrows').classList.add('hide');$('acts').classList.add('hide');$('bBack').classList.remove('hide');
+  pizzas.forEach((p,i)=>{if(i!==curStyle)p.visible=false});controls.autoRotate=false;
+  if(!arOn)await flyCam(camMake(),.9);prepare(pizzas[curStyle])}
+function backToMenu(){runId++;playing=false;mode='menu';$('step').classList.add('hide');$('arrows').classList.toggle('hide',arOn);$('acts').classList.remove('hide');$('bBack').classList.add('hide');
+  pizzas.forEach(p=>{p.visible=true;setDone(p)});if(arOn){pizzas.forEach((p,i)=>p.visible=i===curStyle)}else flyCam(camHome(),.9)}
+$('bMake').onclick=()=>startMake();$('bBack').onclick=backToMenu;
+
+/* ---------- realidad aumentada ---------- */
+let arOn=false,session=null,hitSrc=null,placed=false;
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.09,.105,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xf6d23a}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+async function startAR(){ac();
+  try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('ui')}})}
+  catch(e){$('note').textContent='No se pudo abrir la cámara. Revisa el permiso e inténtalo otra vez.';return}
+  renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);arOn=true;placed=false;
+  document.body.style.background='none';$('ui').classList.add('ar');$('exitAR').classList.remove('hide');$('demoTag').classList.add('hide');$('arrows').classList.add('hide');$('acts').classList.add('hide');
+  world.visible=false;shadowFloor.material.opacity=.35;
+  $('hint').textContent='Apunta a la mesa y mueve el teléfono despacio. Cuando veas el círculo amarillo, toca la pantalla.';$('hint').classList.remove('hide');
+  const viewer=await session.requestReferenceSpace('viewer');hitSrc=await session.requestHitTestSource({space:viewer});
+  session.addEventListener('end',()=>location.reload())}
+const ctrl=renderer.xr.getController(0);scene.add(ctrl);
+$('ui').addEventListener('beforexrselect',e=>{if(e.target.closest('button,a,#info'))e.preventDefault()});
+ctrl.addEventListener('select',()=>{if(!arOn||placed||!reticle.visible)return;placed=true;reticle.visible=false;$('hint').classList.add('hide');
+  world.position.setFromMatrixPosition(reticle.matrix);const cp=new THREE.Vector3();renderer.xr.getCamera().getWorldPosition(cp);
+  // la pizza escogida queda en el punto tocado, mirando hacia ti
+  const a=Math.atan2(cp.x-world.position.x,cp.z-world.position.z);world.rotation.y=a;ring.rotation.y=-curStyle/pizzas.length*Math.PI*2;
+  const p=pizzas[curStyle];world.position.sub(new THREE.Vector3(0,0,RING_R).applyAxisAngle(new THREE.Vector3(0,1,0),a));
+  pizzas.forEach((q,i)=>q.visible=i===curStyle);world.visible=true;$('acts').classList.remove('hide');$('bAR').classList.add('hide');
+  startMake()});
+$('exitAR').onclick=()=>session&&session.end();
+
+/* ---------- arranque ---------- */
+function resize(){if(renderer.xr.isPresenting)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?46:36;camera.updateProjectionMatrix()}
+addEventListener('resize',()=>{resize();if(!arOn&&!busy){const c=mode==='menu'?camHome():camMake();camera.position.copy(c.p);controls.target.copy(c.t)}});resize();
+let last=performance.now();
+renderer.setAnimationLoop((t,frame)=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;runTweens(now);stepParts(now,dt);
+  if(frame&&hitSrc&&!placed){const ref=renderer.xr.getReferenceSpace(),res=frame.getHitTestResults(hitSrc);if(res.length){reticle.visible=true;reticle.matrix.fromArray(res[0].getPose(ref).transform.matrix)}else reticle.visible=false}
+  if(!arOn){controls.update();if(mode==='menu'&&!busy)pizzas.forEach((p,i)=>{p.rotation.y+=dt*.12})}
+  renderer.render(scene,camera)});
+
+[T.dough,T.sauce,T.cheese,T.baked,T.pep,T.tom,T.basil,T.board]=await Promise.all(['tex/dough.jpg','tex/sauce.jpg','tex/cheese.jpg','tex/baked.jpg','tex/pep.png','tex/tom.png','tex/basil.png','tex/board.jpg'].map(f=>tex(f)));
+makeMats();
+pizzas=PIZZAS.map(p=>{const P=buildPizza(p.key,curSize);setDone(P);ring.add(P);return P});placeRing();updateInfo();
+const h=camHome();camera.position.copy(h.p);controls.target.copy(h.t);
+$('load').classList.add('hide');
+let arOK=false;try{arOK=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
+if(arOK)$('bAR').onclick=startAR;
+else if(isIOS){const u=new URL(location.href);u.hash='';$('bIOS').href='https://appclip.needle.tools/ar?url='+encodeURIComponent(u.href)+'&returnTo='+encodeURIComponent(u.href);$('bAR').classList.add('hide');$('bIOS').classList.remove('hide')}
+else{$('bAR').disabled=true;$('note').textContent='Para verla sobre tu mesa, ábrela en el teléfono con Chrome (Android) o Safari (iPhone).'}
+// pruebas
+window.__t={make:()=>startMake(),size:i=>setSize(i),next:()=>rotateTo(curStyle+1),back:backToMenu,cam:(x,y,z)=>camera.position.set(x,y,z)};
+</script>
+</body>
+</html>
