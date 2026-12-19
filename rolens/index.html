@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b10">
+<title>Rolen's Burger · Menú</title>
+<meta name="description" content="Prototipo de app para el food truck Rolen's Burger: menú con fotos reales, platos en 3D y realidad aumentada, en español e inglés.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Oswald:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0b10;--ink:#fff7ec;--mute:#c9bfb2;--yel:#ffc93c;--org:#ff7a1a;--red:#e8322b;--card:#17131bf0;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:hidden}
+button,a.btn{font:700 15px/1 "DM Sans",sans-serif;border:0;border-radius:999px;cursor:pointer;min-height:46px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
+button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.logo{font:400 clamp(52px,16vw,92px)/.95 Yellowtail,cursive;background:linear-gradient(180deg,#ffd34d 0%,#ff8a1f 55%,#e8322b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0009) drop-shadow(0 0 24px #0008)}
+.stars{color:var(--yel);letter-spacing:6px;font-size:18px;text-shadow:0 2px 6px #000}
+
+/* ---- entrada con el dron ---- */
+#intro{position:relative;height:460vh}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#120d14}
+#frames{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,#0008 0%,#0000 30%,#0000 62%,#000c 100%);pointer-events:none}
+#title{position:absolute;left:0;right:0;top:max(60px,calc(env(safe-area-inset-top) + 40px));text-align:center;padding:0 16px;will-change:opacity,transform}
+#title p{margin:10px 0 0;font:500 15px/1.4 "DM Sans";color:#fff;text-shadow:0 2px 10px #000;letter-spacing:.5px}
+#scrollHint{position:absolute;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font-size:14px;color:#fff;text-shadow:0 2px 8px #000;transition:opacity .4s}
+#scrollHint i{display:block;width:26px;height:40px;border:2px solid #fff;border-radius:14px;margin:0 auto 8px;position:relative}
+#scrollHint i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
+#welcome{position:absolute;left:0;right:0;bottom:22%;text-align:center;opacity:0;padding:0 20px;will-change:opacity,transform}
+#welcome b{display:block;font:700 clamp(28px,8vw,44px)/1.05 Oswald,sans-serif;text-transform:uppercase;letter-spacing:1px;text-shadow:0 3px 0 #000a,0 0 24px #000}
+#welcome span{font-size:15px;color:#ffe7c4;text-shadow:0 2px 8px #000}
+#loadbar{position:absolute;left:20%;right:20%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));height:3px;border-radius:2px;background:#fff3;overflow:hidden;transition:opacity .4s}
+#loadbar i{display:block;height:100%;width:0;background:var(--yel)}
+
+/* ---- menú ---- */
+#menu{position:relative;margin-top:-28vh;padding:0 14px 40px;z-index:2}
+#menu::before{content:"";position:absolute;left:0;right:0;top:-60px;height:60px;background:linear-gradient(180deg,#0d0b1000,#0d0b10cc);pointer-events:none}
+#menuBg{position:fixed;inset:0;background:#0d0b10 url(img/mesa.webp) center bottom/cover;filter:brightness(.42) blur(2px);transform:scale(1.04);opacity:0;transition:opacity .6s;z-index:0;pointer-events:none}
+#menuBg.on{opacity:1}
+.mhead{position:sticky;top:0;z-index:5;margin:0 -14px 14px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#0d0b10f2 70%,#0d0b1000)}
+.mhead .logo{font-size:38px}
+.lang{display:flex;background:#ffffff1a;border-radius:999px;padding:3px;border:1px solid var(--line)}
+.lang button{min-height:34px;padding:0 12px;font-size:13px;background:none;color:var(--ink)}
+.lang button[aria-pressed=true]{background:var(--yel);color:#1c1405}
+.intro-txt{text-align:center;margin:6px 0 18px}
+.intro-txt h2{font:700 30px/1.05 Oswald,sans-serif;text-transform:uppercase;margin:0;letter-spacing:.5px}
+.intro-txt p{margin:6px 0 0;color:var(--mute);font-size:14.5px}
+.dish{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin:0 auto 18px;max-width:560px;box-shadow:0 18px 40px #000a;opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.dish.in{opacity:1;transform:none}
+.media{position:relative;aspect-ratio:4/3;background:#0b090d}
+.media img,.media model-viewer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .45s}
+.media model-viewer{--poster-color:transparent;background:radial-gradient(circle at 50% 40%,#3a2a20,#0b090d 75%)}
+.media .hide{opacity:0;pointer-events:none}
+.seg{position:absolute;left:10px;top:10px;display:flex;background:#000a;border-radius:999px;padding:3px;backdrop-filter:blur(6px);z-index:2}
+.seg button{min-height:32px;padding:0 12px;font-size:13px;background:none;color:#fff}
+.seg button[aria-pressed=true]{background:#fff;color:#111}
+.drag{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#000a;border-radius:999px;padding:5px 11px;font-size:12px;pointer-events:none;transition:opacity .4s;z-index:2}
+.body{padding:14px 16px 16px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.name{flex:1;font:700 24px/1.1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.price{flex:none;font:700 24px/1 Oswald,sans-serif;color:var(--yel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.desc{color:#e9dfd2;font-size:14.5px;margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips span{font-size:12.5px;background:#ffffff12;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.meta{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:12px}
+.meta b{color:#fff}
+.arbtn{width:100%;background:linear-gradient(90deg,var(--yel),var(--org));color:#1c1405}
+.arbtn:disabled{opacity:.5}
+.foot{text-align:center;color:var(--mute);font-size:12.5px;margin-top:10px}
+.foot b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.dish{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<section id="intro" aria-label="Entrada">
+  <div id="stage">
+    <img id="poster" src="img/aerial.webp" alt="Vista aérea del food truck Rolen's Burger en un parque de food trucks al atardecer">
+    <canvas id="frames"></canvas>
+    <div id="shade"></div>
+    <div id="title"><div class="logo">Rolen's Burger</div><div class="stars">★★★★★</div><p id="tSub">Sabor venezolano en Orlando</p></div>
+    <div id="welcome"><b id="wT">Tu mesa está lista</b><span id="wS">Sigue bajando para ver el menú</span></div>
+    <div id="loadbar"><i id="lb"></i></div>
+    <div id="scrollHint"><i></i><span id="hT">Desliza hacia arriba</span></div>
+  </div>
+</section>
+<div id="menuBg"></div>
+<main id="menu">
+  <div class="mhead"><div class="logo">Rolen's Burger</div>
+    <div class="lang" role="group" aria-label="Idioma"><button type="button" data-l="es" aria-pressed="true">ES</button><button type="button" data-l="en" aria-pressed="false">EN</button></div></div>
+  <div class="intro-txt"><h2 id="mT">Nuestro menú</h2><p id="mS">Míralo en foto, gíralo en 3D o ponlo en tu mesa.</p></div>
+  <div id="list"></div>
+  <p class="foot" id="foot"></p>
+</main>
+
+<script src="lib/model-viewer.min.js" type="module"></script>
+<script>
+/* ---------- datos del menú (precios de ejemplo para el prototipo) ---------- */
+const DISHES=[
+ {id:'burger',img:'img/burger.webp',glb:'modelos/burger.glb',price:13,cal:980,
+  es:{name:"Rolen's Burger doble",desc:'Nuestra estrella: dos carnes a la parrilla con cheddar derretido en pan brioche tostado. Viene con papas fritas.',tags:['Pan brioche','2 carnes de res','Queso cheddar','Lechuga','Tomate','Cebolla morada','Pepinillos','Salsa de la casa']},
+  en:{name:"Rolen's Double Burger",desc:'Our star: two grilled beef patties with melted cheddar on a toasted brioche bun. Served with fries.',tags:['Brioche bun','2 beef patties','Cheddar cheese','Lettuce','Tomato','Red onion','Pickles','House sauce']}},
+ {id:'cachapa',img:'img/cachapa.webp',glb:'modelos/cachapa.glb',price:12,cal:720,
+  es:{name:'Cachapa con queso de mano',desc:'Panqueca dulce de maíz tierno venezolano, hecha en la plancha y doblada sobre queso de mano suave que se derrite.',tags:['Maíz tierno','Queso de mano','Mantequilla']},
+  en:{name:'Cachapa with hand cheese',desc:'Sweet Venezuelan fresh-corn pancake, cooked on the griddle and folded over soft, melting "queso de mano" cheese.',tags:['Fresh corn','Hand-made white cheese','Butter']}},
+ {id:'tequenos',img:'img/tequenos.webp',glb:'modelos/tequenos.glb',price:8,cal:540,
+  es:{name:'Tequeños (6)',desc:'Palitos de masa crujiente rellenos de queso blanco, fritos al momento. Con salsa de ajo para mojar.',tags:['Masa de trigo','Queso blanco','Salsa de ajo']},
+  en:{name:'Tequeños (6)',desc:'Crispy dough sticks filled with white cheese, fried to order. With garlic dipping sauce.',tags:['Wheat dough','White cheese','Garlic sauce']}},
+ {id:'reina',img:'img/reina.webp',glb:'modelos/reina.glb',price:10,cal:560,
+  es:{name:'Arepa reina pepiada',desc:'Arepa de maíz a la plancha rellena de pollo desmechado con aguacate y mayonesa. Un clásico venezolano.',tags:['Arepa de maíz','Pollo desmechado','Aguacate','Mayonesa','Cilantro']},
+  en:{name:'Reina pepiada arepa',desc:'Grilled corn arepa stuffed with shredded chicken, avocado and mayo. A Venezuelan classic.',tags:['Corn arepa','Shredded chicken','Avocado','Mayo','Cilantro']}},
+];
+const TXT={
+ es:{tSub:'Sabor venezolano en Orlando',hT:'Desliza hacia arriba',wT:'Tu mesa está lista',wS:'Sigue bajando para ver el menú',mT:'Nuestro menú',mS:'Míralo en foto, gíralo en 3D o ponlo en tu mesa.',photo:'Foto',d3:'3D',ar:'📷 Verlo en mi mesa',drag:'Gíralo con el dedo',cal:'calorías aprox.',lleva:'Lleva',
+   foot:'<b>Prototipo.</b> Precios y calorías de ejemplo.',noAR:'Para verlo en tu mesa, abre la página en el teléfono.'},
+ en:{tSub:'Venezuelan flavor in Orlando',hT:'Swipe up',wT:'Your table is ready',wS:'Keep scrolling to see the menu',mT:'Our menu',mS:'See the photo, spin it in 3D or put it on your table.',photo:'Photo',d3:'3D',ar:'📷 See it on my table',drag:'Drag to spin',cal:'approx. calories',lleva:'Includes',
+   foot:'<b>Prototype.</b> Sample prices and calories.',noAR:'Open this page on your phone to see it on your table.'}};
+let L='es';
+const $=id=>document.getElementById(id);
+
+/* ---------- tarjetas ---------- */
+const list=$('list');
+DISHES.forEach(d=>{const c=document.createElement('article');c.className='dish';c.id='d-'+d.id;
+  c.innerHTML=`<div class="media"><img src="${d.img}" alt="" loading="lazy">
+    <div class="seg" role="group"><button type="button" data-v="photo" aria-pressed="true"></button><button type="button" data-v="3d" aria-pressed="false"></button></div>
+    <div class="drag hide"></div></div>
+    <div class="body"><div class="row"><div class="name"></div><div class="price">$${d.price.toFixed(2)}</div></div>
+    <p class="desc"></p><div class="chips"></div><div class="meta"><span>🔥 <b>≈ ${d.cal}</b> <span class="calT"></span></span></div>
+    <button type="button" class="arbtn"></button></div>`;
+  list.appendChild(c);
+  const media=c.querySelector('.media'),img=media.querySelector('img');let mv=null;
+  // el visor 3D se crea solo cuando hace falta (rápido en el teléfono)
+  const getMV=()=>{if(mv)return mv;mv=document.createElement('model-viewer');
+    Object.entries({src:d.glb,alt:d.es.name,'camera-controls':'','touch-action':'pan-y','shadow-intensity':'1.2','shadow-softness':'.8',exposure:'1.1','environment-image':'neutral',
+      ar:'','ar-modes':'webxr quick-look','ar-scale':'fixed','ar-placement':'floor','camera-orbit':'20deg 62deg auto','interaction-prompt':'none'}).forEach(([k,v])=>mv.setAttribute(k,v));
+    mv.className='hide';media.insertBefore(mv,media.querySelector('.seg'));
+    mv.addEventListener('ar-status',e=>{if(e.detail.status==='failed')alert(TXT[L].noAR)});return mv};
+  const setView=v=>{c.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+    if(v==='3d'){const m=getMV();requestAnimationFrame(()=>m.classList.remove('hide'));img.classList.add('hide');const dr=media.querySelector('.drag');dr.classList.remove('hide');setTimeout(()=>dr.classList.add('hide'),2200)}
+    else{img.classList.remove('hide');mv&&mv.classList.add('hide')}};
+  c.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+  c.querySelector('.arbtn').onclick=async()=>{const m=getMV();setView('3d');
+    try{await m.updateComplete;if(!m.loaded)await new Promise(r=>m.addEventListener('load',r,{once:true}));if(m.canActivateAR)m.activateAR();else alert(TXT[L].noAR)}catch(e){alert(TXT[L].noAR)}};
+});
+function applyLang(){const t=TXT[L];document.documentElement.lang=L;['tSub','hT','wT','wS','mT','mS'].forEach(k=>$(k).textContent=t[k]);$('foot').innerHTML=t.foot;
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+  DISHES.forEach(d=>{const c=$('d-'+d.id),x=d[L];c.querySelector('.name').textContent=x.name;c.querySelector('.desc').textContent=x.desc;
+    c.querySelector('.chips').innerHTML='';x.tags.forEach(s=>{const e=document.createElement('span');e.textContent=s;c.querySelector('.chips').appendChild(e)});
+    c.querySelector('.calT').textContent=t.cal;c.querySelector('.arbtn').textContent=t.ar;c.querySelector('.drag').textContent=t.drag;
+    c.querySelector('[data-v=photo]').textContent=t.photo;c.querySelector('[data-v="3d"]').textContent=t.d3;c.querySelector('img').alt=x.name})}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;applyLang()});
+applyLang();
+// las tarjetas aparecen suavemente al llegar a ellas
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.dish').forEach(d=>io.observe(d));
+
+/* ---------- entrada: el dron baja al ritmo del dedo ---------- */
+const N=96,frames=new Array(N),cv=$('frames'),cx=cv.getContext('2d');let loadedN=0,cur=0,target=0,drawn=-1;
+for(let i=0;i<N;i++){const im=new Image();im.decoding='async';im.onload=()=>{loadedN++;$('lb').style.width=(loadedN/N*100)+'%';if(loadedN===N)$('loadbar').style.opacity=0;if(i===0)draw(0)};im.src=`intro/f${String(i+1).padStart(3,'0')}.webp`;frames[i]=im}
+function fit(){const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;drawn=-1}
+addEventListener('resize',fit);fit();
+function nearest(i){for(let k=0;k<N;k++){const a=frames[i-k],b=frames[i+k];if(a&&a.complete&&a.naturalWidth)return a;if(b&&b.complete&&b.naturalWidth)return b}return null}
+function draw(i){const im=nearest(i);if(!im)return;const W=cv.width,H=cv.height,s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+  cx.drawImage(im,(W-w)/2,(H-h)/2,w,h);$('poster').style.opacity=0}
+function progress(){const r=$('intro').getBoundingClientRect(),tot=r.height-innerHeight;return Math.min(1,Math.max(0,-r.top/tot))}
+function tick(){const p=progress();target=p*(N-1);cur+=(target-cur)*.18;const fi=Math.round(cur);if(fi!==drawn){draw(fi);drawn=fi}
+  // títulos que entran y salen suavemente
+  const t1=Math.max(0,1-p*4.5);$('title').style.opacity=t1;$('title').style.transform=`translateY(${-p*120}px) scale(${1+p*.3})`;
+  $('scrollHint').style.opacity=p>.03?0:1;
+  const w=Math.min(1,Math.max(0,(p-.8)/.1))*(1-Math.min(1,Math.max(0,(p-.96)/.04)));$('welcome').style.opacity=w;$('welcome').style.transform=`translateY(${(1-w)*20}px)`;
+  $('menuBg').classList.toggle('on',p>.995);
+  requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
