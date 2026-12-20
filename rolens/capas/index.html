@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b10">
+<title>Ingredientes · Rolen's Burger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff7ec;--mute:#c9bfb2;--yel:#ffc93c;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#0d0b10;color:var(--ink);font:16px/1.4 "DM Sans",system-ui,sans-serif;overflow:hidden}
+#bg{position:fixed;inset:0;background:#0d0b10 url(../img/mesa.webp) center/cover;filter:brightness(.32) blur(6px) saturate(1.1);transform:scale(1.08)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:700 16px/1 "DM Sans",sans-serif;border:0;border-radius:999px;min-height:48px;padding:0 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px 12px;background:linear-gradient(180deg,#0d0b10ee,#0d0b1000)}
+.back{background:#ffffff18;border:1px solid var(--line);min-height:44px;padding:0 14px;font-size:15px}
+.ttl{flex:1}
+.ttl b{display:block;font:700 22px/1.05 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.ttl span{font-size:13px;color:var(--mute)}
+.price{font:700 22px/1 Oswald;color:var(--yel)}
+.bot{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:14px 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(0deg,#0d0b10f0 40%,#0d0b1000)}
+#tog{width:100%;max-width:420px;min-height:58px;font-size:17px;background:linear-gradient(90deg,var(--yel),#ff8a1f);color:#1c1405;box-shadow:0 12px 30px #ffc93c33}
+#tog:disabled{opacity:.6}
+.tip{font-size:13px;color:var(--mute)}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:4;font-size:15px;color:var(--mute)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.lb{position:absolute;left:0;top:0;display:flex;align-items:center;opacity:0;transition:opacity .3s}
+.lb.on{opacity:1}
+.lb .ln{height:2px;background:var(--yel);flex:none;box-shadow:0 0 6px #000}
+.lb .ln::after{content:"";display:block}
+.lb .dot{width:10px;height:10px;border-radius:50%;background:var(--yel);flex:none;box-shadow:0 0 0 3px #0d0b10aa,0 0 10px var(--yel)}
+.lb .tx{background:#120f15ee;border:1px solid #ffc93c70;border-radius:10px;padding:5px 10px;white-space:nowrap;line-height:1.15;box-shadow:0 6px 16px #000a}
+.lb .tx b{display:block;font-size:14.5px}
+.lb .tx i{font-style:normal;color:var(--mute);font-size:12px}
+.lb.l{flex-direction:row-reverse}
+.lb.pop .tx{animation:lp .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes lp{from{transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="load">Cargando…</div>
+<div class="top"><button class="back" type="button" id="back">← <span id="tBack">Menú</span></button><div class="ttl"><b id="name"></b><span id="sub"></span></div><div class="price" id="price"></div></div>
+<div class="bot"><button id="tog" type="button" disabled></button><div class="tip" id="tip"></div></div>
+
+<script type="importmap">{"imports":{"three":"../../menu-3d/lib/three.module.js","three/addons/":"../../menu-3d/lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const P=new URLSearchParams(location.search),ID=P.get('p')||'burger',L=P.get('l')==='en'?'en':'es';
+const C='../../menu-3d/capas/',I='img/';
+// capas de abajo hacia arriba · 3d = modelo · flat = foto sin fondo · disc = disco con grosor
+const DISHES={
+ burger:{price:13,es:"Rolen's Burger doble",en:"Rolen's Double Burger",layers:[
+  {t:'3d',f:C+'pan_abajo.glb',d:.112,es:'Pan brioche',en:'Brioche bun'},
+  {t:'flat',f:C+'salsa.webp',d:.094,es:'Salsa de la casa',en:'House sauce'},
+  {t:'flat',f:C+'lechuga.webp',d:.118,es:'Lechuga',en:'Lettuce'},
+  {t:'flat',f:C+'tomate.webp',d:.104,es:'Tomate',en:'Tomato'},
+  {t:'3d',f:C+'carne.glb',d:.108,es:'Carne de res',en:'Beef patty'},
+  {t:'flat',f:C+'queso.webp',d:.1,es:'Queso cheddar',en:'Cheddar cheese',melt:1},
+  {t:'3d',f:C+'carne.glb',d:.108,es:'Carne de res',en:'Beef patty'},
+  {t:'flat',f:C+'queso.webp',d:.1,es:'Queso cheddar',en:'Cheddar cheese',melt:1},
+  {t:'flat',f:I+'cebolla.webp',d:.1,es:'Cebolla morada',en:'Red onion'},
+  {t:'flat',f:I+'pepinillos.webp',d:.096,es:'Pepinillos',en:'Pickles'},
+  {t:'3d',f:C+'pan_arriba.glb',d:.114,es:'Pan con ajonjolí',en:'Sesame bun'}]},
+ cachapa:{price:12,es:'Cachapa con queso de mano',en:'Cachapa with hand cheese',layers:[
+  {t:'disc',f:I+'cachapa.webp',d:.2,h:.008,side:0xc98a2e,es:'Cachapa de maíz tierno',en:'Fresh corn pancake'},
+  {t:'disc',f:I+'queso_mano.webp',d:.16,h:.012,side:0xf3efe4,es:'Queso de mano',en:'Hand-made white cheese'},
+  {t:'disc',f:I+'cachapa.webp',d:.2,h:.008,side:0xc98a2e,es:'Cachapa doblada encima',en:'Folded corn pancake'},
+  {t:'flat',f:I+'mantequilla.webp',d:.11,es:'Mantequilla',en:'Butter'}]},
+ reina:{price:10,es:'Arepa reina pepiada',en:'Reina pepiada arepa',layers:[
+  {t:'disc',f:I+'arepa_base.webp',d:.12,h:.012,side:0xd9a757,es:'Arepa de maíz (abajo)',en:'Corn arepa (bottom)'},
+  {t:'disc',f:I+'reina.webp',d:.114,h:.016,side:0xc9c48a,es:'Pollo con aguacate y mayonesa',en:'Chicken, avocado & mayo'},
+  {t:'flat',f:I+'aguacate.webp',d:.1,es:'Aguacate',en:'Avocado'},
+  {t:'disc',f:I+'arepa_tapa.webp',d:.12,h:.012,side:0xd9a757,es:'Arepa asada (tapa)',en:'Grilled arepa (top)'}]},
+ tequenos:{price:8,es:'Tequeños (6)',en:'Tequeños (6)',layers:[
+  {t:'flat',f:I+'salsa_ajo.webp',d:.13,es:'Salsa de ajo',en:'Garlic sauce'},
+  {t:'flat',f:I+'queso_blanco.webp',d:.15,es:'Queso blanco',en:'White cheese'},
+  {t:'flat',f:I+'tequenos.webp',d:.17,es:'Masa crujiente',en:'Crispy dough'}]},
+};
+const D=DISHES[ID]||DISHES.burger;
+const $=id=>document.getElementById(id);
+const TX={es:{back:'Menú',sep:'🔍 Separar ingredientes',join:'🍔 Juntar de nuevo',tip:'Gíralo con el dedo',layers:n=>n+' capas'},en:{back:'Menu',sep:'🔍 Split ingredients',join:'🍔 Put it back together',tip:'Drag to spin',layers:n=>n+' layers'}}[L];
+$('name').textContent=D[L];$('sub').textContent=TX.layers(D.layers.length);$('price').textContent='$'+D.price.toFixed(2);$('tBack').textContent=TX.back;$('tip').textContent=TX.tip;
+$('back').onclick=()=>{if(parent!==window)parent.postMessage({rolens:'close'},'*');else history.length>1?history.back():location.href='../'};
+
+/* ---------- escena ---------- */
+const canvas=$('c'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(38,1,.01,20);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.enablePan=false;controls.enableZoom=true;controls.minDistance=.3;controls.maxDistance=1.6;controls.maxPolarAngle=1.5;controls.rotateSpeed=.8;
+scene.add(new THREE.HemisphereLight(0xfff1dc,0x2a1d16,.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(.5,1.3,.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-.4,right:.4,top:.6,bottom:-.4,near:.1,far:4});sun.shadow.bias=-.0004;sun.shadow.radius=4;scene.add(sun);
+const rim=new THREE.DirectionalLight(0xffb060,.8);rim.position.set(-.6,.5,-.7);scene.add(rim);
+const sh=new THREE.Mesh(new THREE.CircleGeometry(.5,64),new THREE.ShadowMaterial({opacity:.35}));sh.rotation.x=-Math.PI/2;sh.receiveShadow=true;scene.add(sh);
+function makePlate(d=.26){const r=d/2,pts=[[0,.006],[r*.62,.006],[r*.7,.0075],[r*.84,.016],[r*.97,.022],[r,.021],[r*.99,.018],[r*.86,.012],[r*.7,.002],[r*.62,0],[0,0]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const m=new THREE.Mesh(new THREE.LatheGeometry(pts,96),new THREE.MeshPhysicalMaterial({color:0xf6f3ee,roughness:.18,clearcoat:.8,clearcoatRoughness:.1,side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;return m}
+const dish=new THREE.Group();scene.add(dish);dish.add(makePlate());
+
+/* ---------- carga ---------- */
+const gl=new GLTFLoader(),tl=new THREE.TextureLoader();
+const loadGLB=f=>new Promise((res,rej)=>gl.load(f,g=>res(g.scene),undefined,rej));
+const loadTex=f=>new Promise((res,rej)=>tl.load(f,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;res(t)},undefined,rej));
+const shade=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});
+function fitWidth(obj,d){const b=new THREE.Box3().setFromObject(obj),s=b.getSize(new THREE.Vector3());obj.scale.multiplyScalar(d/Math.max(s.x,s.z));
+  const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(new THREE.Vector3());obj.position.set(obj.position.x-c.x,obj.position.y-b2.min.y,obj.position.z-c.z);return b2.max.y-b2.min.y}
+function flatLayer(tex,d,melt=0){const g=new THREE.PlaneGeometry(d,d,24,24);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),rr=Math.hypot(x,z)/(d/2);let y=.0012*Math.sin(x*90)*Math.cos(z*80);if(melt&&rr>.62)y-=melt*.03*((rr-.62)**1.6);p.setY(i,y)}
+  g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex,alphaTest:.45,side:THREE.DoubleSide,roughness:.55}));
+  m.castShadow=m.receiveShadow=true;m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:.45});
+  const grp=new THREE.Group();grp.add(m);return {obj:grp,h:.004}}
+function discLayer(tex,d,h,side){ // disco con grosor: foto arriba, borde del color del alimento
+  tex.repeat.set(.9,.9);tex.offset.set(.05,.05);
+  const g=new THREE.CylinderGeometry(d/2*.97,d/2,h,64,1);g.translate(0,h/2,0);
+  const top=new THREE.MeshStandardMaterial({map:tex,roughness:.6}),sd=new THREE.MeshStandardMaterial({color:side,roughness:.7});
+  const m=new THREE.Mesh(g,[sd,top,sd]);m.castShadow=m.receiveShadow=true;const grp=new THREE.Group();grp.add(m);return {obj:grp,h}}
+let parts=[];
+async function build(){
+  const got=await Promise.all(D.layers.map(async Ly=>{
+    if(Ly.t==='3d'){const s=(await loadGLB(Ly.f)).clone(true);shade(s);const w=new THREE.Group();w.add(s);return {obj:w,h:fitWidth(s,Ly.d)}}
+    const tex=await loadTex(Ly.f);return Ly.t==='disc'?discLayer(tex,Ly.d,Ly.h,Ly.side):flatLayer(tex,Ly.d,Ly.melt)}));
+  const stack=new THREE.Group();stack.position.y=.006;dish.add(stack);let y=0;
+  parts=got.map((p,k)=>{const solid=D.layers[k].t!=='flat';const base=k?Math.max(0,y-(D.layers[k].t==='3d'?p.h*.12:0)):0;
+    p.obj.position.y=base;p.obj.rotation.y=k*.7;stack.add(p.obj);y=base+(solid?p.h*.94:p.h);
+    return {obj:p.obj,base,h:p.h,r:D.layers[k].d/2,es:D.layers[k].es,en:D.layers[k].en}});
+}
+
+/* ---------- animación y sonido ---------- */
+const tweens=[];const tween=(ms,fn,ease=t=>t)=>new Promise(r=>tweens.push({t0:performance.now(),ms,fn,ease,r}));
+const outBack=t=>1+2.7*((t-1)**3)+1.7*((t-1)**2),inOut=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2,wait=ms=>new Promise(r=>setTimeout(r,ms));
+let actx;function tone(f0,f1,dur,vol,type='sine'){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.8);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+const plin=k=>tone(660*2**(k/12),680*2**(k/12),.18,.16,'triangle'),thump=()=>tone(150,45,.22,.5),whoosh=()=>tone(220,900,.35,.06,'sawtooth');
+const GAP=()=>ID==='burger'?.034:.07;
+let exploded=false,busy=false,labels=[];
+const camDist=()=>{const hf=2*Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*camera.aspect);return exploded?Math.max(.85,.33/Math.tan(hf/2)):Math.max(.55,.2/Math.tan(hf/2))};
+function camTo(ms){const tgtY=exploded?(parts.length*GAP()*.5+.04):.05,dir=new THREE.Vector3(0,exploded?.32:.55,1).normalize(),p0=camera.position.clone(),t0=controls.target.clone();
+  const p1=dir.multiplyScalar(camDist()).add(new THREE.Vector3(0,tgtY,0)),t1=new THREE.Vector3(0,tgtY,0);
+  return tween(ms,t=>{camera.position.lerpVectors(p0,p1,t);controls.target.lerpVectors(t0,t1,t)},inOut)}
+async function explode(){busy=true;exploded=true;$('tog').disabled=true;whoosh();camTo(900);
+  await Promise.all(parts.map((p,k)=>wait(k*55).then(()=>tween(750,t=>{p.obj.position.y=p.base+k*GAP()*t;p.obj.rotation.y=k*.7+t*.5},outBack))));
+  buildLabels();for(const l of labels){l.el.classList.add('on','pop');plin(l.k);navigator.vibrate&&navigator.vibrate(12);await wait(170)}
+  $('tog').textContent=TX.join;$('tog').disabled=false;busy=false}
+async function collapse(){busy=true;$('tog').disabled=true;clearLabels();exploded=false;camTo(800);
+  await Promise.all(parts.map((p,k)=>wait((parts.length-1-k)*45).then(()=>tween(600,t=>{p.obj.position.y=p.base+k*GAP()*(1-t);p.obj.rotation.y=k*.7+.5*(1-t)},inOut))));
+  thump();navigator.vibrate&&navigator.vibrate(30);$('tog').textContent=TX.sep;$('tog').disabled=false;busy=false}
+$('tog').onclick=()=>{if(!busy)(exploded?collapse:explode)()};
+
+/* ---------- flechas con nombre (cada una apunta al borde real de su capa) ---------- */
+function buildLabels(){clearLabels();labels=parts.map((p,k)=>{const el=document.createElement('div');el.className='lb'+(k%2?' l':'');
+  el.innerHTML='<span class="dot"></span><span class="ln"></span><span class="tx"><b></b><i></i></span>';
+  el.querySelector('b').textContent=p[L];el.querySelector('i').textContent=L==='es'?p.en:p.es;$('labels').appendChild(el);return {el,p,k}})}
+function clearLabels(){labels.forEach(l=>l.el.remove());labels=[]}
+const v3=new THREE.Vector3(),vr=new THREE.Vector3(),right=new THREE.Vector3();
+function placeLabels(){const W=innerWidth,H=innerHeight,len=Math.max(16,Math.min(40,W*.07));right.setFromMatrixColumn(camera.matrixWorld,0).normalize();
+  const boxes=[];
+  for(const Lb of labels){const left=Lb.k%2===1;Lb.p.obj.getWorldPosition(v3);v3.y+=Math.min(Lb.p.h,.02)*.5;
+    vr.copy(right).multiplyScalar((left?-1:1)*Lb.p.r*.9).add(v3).project(camera);
+    const x=(vr.x+1)/2*W,y=(1-vr.y)/2*H,el=Lb.el,ln=el.querySelector('.ln'),tx=el.querySelector('.tx'),w=tx.offsetWidth+len+10;
+    // si el nombre no cabe, la línea se acorta pero el punto queda en su capa
+    let room=left?x-6:W-6-x,l2=Math.max(6,Math.min(len,room-tx.offsetWidth-10));ln.style.width=l2+'px';
+    const ew=el.offsetWidth;let px=left?x-ew+5:x-5;
+    if(left&&px<6){tx.style.maxWidth=Math.max(70,x-l2-20)+'px';tx.style.whiteSpace='normal'}else if(!left&&px+ew>W-6){tx.style.maxWidth=Math.max(70,W-x-l2-20)+'px';tx.style.whiteSpace='normal'}
+    el.style.transform=`translate(${Math.round(left?x-el.offsetWidth+5:x-5)}px,${Math.round(y-el.offsetHeight/2)}px)`}}
+
+/* ---------- arranque ---------- */
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',()=>{resize();if(!busy)camTo(10)});resize();
+camera.position.set(0,.4,.7);controls.target.set(0,.05,0);
+let spin=true;canvas.addEventListener('pointerdown',()=>spin=false);
+renderer.setAnimationLoop(now=>{for(let k=tweens.length-1;k>=0;k--){const w=tweens[k],t=Math.min(1,(now-w.t0)/w.ms);w.fn(w.ease(t));if(t>=1){tweens.splice(k,1);w.r()}}
+  if(spin&&!busy)dish.rotation.y+=.0025;controls.update();renderer.render(scene,camera);if(labels.length)placeLabels()});
+build().then(async()=>{$('load').remove();await camTo(10);$('tog').textContent=TX.sep;$('tog').disabled=false;
+  if(P.get('auto')!=='0'){await wait(700);explode()}}).catch(e=>{$('load').textContent='No se pudo cargar: '+e.message});
+window.__test={explode,collapse,get parts(){return parts}};
+</script>
+</body>
+</html>
