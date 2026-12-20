@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mi tarjeta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Oswald:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a0c;--acc:#ffc93c;--ink:#fff7ec;--mute:#bfb5a8;--line:#ffffff1c;--ok:#3ddc84}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100svh;background:radial-gradient(120% 70% at 50% 0%,#2a2210 0%,var(--bg) 55%) fixed,var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:440px;margin:0 auto}
+button,.btn{font:700 16px/1 "DM Sans",sans-serif;border:0;border-radius:14px;min-height:52px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.back{color:var(--mute);font-size:14px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.lang{display:flex;background:#ffffff14;border-radius:999px;padding:3px;border:1px solid var(--line)}
+.lang button{min-height:32px;padding:0 11px;font-size:13px;background:none;border-radius:999px}
+.lang button[aria-pressed=true]{background:var(--acc);color:#1c1405}
+.logo{font:400 46px/1 var(--logo,"Oswald"),cursive;color:var(--acc);text-shadow:0 3px 0 #0008;text-align:center}
+.tag{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 18px}
+
+/* inscripción */
+.join{background:#ffffff0d;border:1px solid var(--line);border-radius:22px;padding:22px 18px}
+.join h1{font:700 26px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 6px;letter-spacing:.3px}
+.join .rw{display:flex;gap:12px;align-items:center;background:#ffc93c14;border:1px solid #ffc93c40;border-radius:14px;padding:12px;margin:14px 0 18px}
+.join .rw b{font:700 28px/1 Oswald;color:var(--acc)}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
+input[type=text],input[type=tel]{width:100%;min-height:52px;border-radius:12px;border:1px solid #ffffff2e;background:#0006;color:var(--ink);font:500 17px "DM Sans";padding:0 14px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:14px;color:var(--mute);cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin-top:1px}
+.go{width:100%;background:var(--acc);color:#1c1405;margin-top:16px;font-size:17px}
+.go:disabled{opacity:.6}
+.err{color:#ff8a80;font-size:14px;min-height:20px;margin-top:8px}
+.fine{font-size:12.5px;color:#8f877c;margin-top:12px;text-align:center}
+
+/* tarjeta */
+.card{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#1d1a15 0%,#0d0c0e 60%);border:1px solid #ffffff22;box-shadow:0 30px 60px #000c,inset 0 1px 0 #ffffff1f;isolation:isolate}
+.flag{height:9px;display:flex}.flag i{flex:1}
+.card .head{padding:16px 18px 0;display:flex;justify-content:space-between;align-items:center}
+.card .head .logo{font-size:34px;text-align:left}
+.card .head small{font:700 11px/1 "DM Sans";letter-spacing:2.5px;text-transform:uppercase;color:var(--acc);border:1px solid #ffc93c66;border-radius:999px;padding:6px 10px}
+.starsWrap{position:relative;margin:0 0 6px;padding-bottom:62px}
+.cstars{display:block;width:100%;height:auto}
+.cstars .st.pop{animation:pop 1.1s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{0%{transform:scale(0) rotate(-90deg)}60%{transform:scale(1.7) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+.count{position:absolute;left:0;right:0;bottom:4px;text-align:center}
+.count b{font:700 56px/1 Oswald;font-variant-numeric:tabular-nums}
+.count span{font:700 24px/1 Oswald;color:#ffffff80}
+.count p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.who{display:flex;justify-content:space-between;gap:12px;padding:10px 18px 14px;border-top:1px dashed #ffffff22}
+.who div{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#958c80}
+.who b{display:block;font:700 18px/1.25 "DM Sans";letter-spacing:0;text-transform:none;color:var(--ink);margin-top:3px}
+.who .r{text-align:right}
+.prize{margin:0 18px 14px;padding:12px 14px;border-radius:16px;background:#ffc93c12;border:1px solid #ffc93c38;display:flex;gap:12px;align-items:center}
+.prize .ic{font-size:30px}
+.prize b{display:block;font-size:15.5px}
+.prize span{font-size:13px;color:var(--mute)}
+.prize .pend{color:#1c1405}.pend{display:inline-block;margin-top:4px;font-size:11.5px;color:#1c1405;background:#ffd76a;border-radius:6px;padding:2px 7px;font-weight:700}
+.qrBox{margin:0 18px 18px;background:#fff;border-radius:18px;padding:14px;display:flex;gap:14px;align-items:center;color:#111}
+.qrBox .q{width:132px;height:132px;flex:none}
+.qrBox .q svg{width:100%;height:100%;display:block}
+.qrBox p{margin:0;font-size:14px;line-height:1.35}
+.qrBox p b{display:block;font:700 17px/1.2 Oswald;text-transform:uppercase;margin-bottom:4px}
+.win{display:none;margin:0 18px 18px;padding:16px;border-radius:18px;background:linear-gradient(90deg,#16391f,#1d4f2a);border:1px solid #3ddc8466;text-align:center}
+.win b{display:block;font:700 24px/1.1 Oswald;text-transform:uppercase;color:#bfffd5}
+.card.ready .win{display:block}
+.card.ready .qrBox{outline:4px solid var(--ok);outline-offset:-2px}
+.notice{margin:16px 0 0;padding:14px;border-radius:16px;background:#ffffff0c;border:1px solid var(--line);font-size:15px;display:none;gap:10px}
+.notice.on{display:flex}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.acts .btn{background:#ffffff12;border:1px solid var(--line);font-size:15px;min-height:50px}
+.hist{margin-top:18px}
+.hist h2{font:700 15px/1 "DM Sans";color:var(--mute);margin:0 0 8px;letter-spacing:.5px}
+.hist li{list-style:none;display:flex;justify-content:space-between;padding:10px 2px;border-bottom:1px solid #ffffff10;font-size:14.5px}
+.hist ul{margin:0;padding:0}
+.hist time{color:#8f877c;font-size:13px}
+.toast{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translate(-50%,-160%);background:var(--acc);color:#1c1405;font:700 17px "DM Sans";padding:14px 20px;border-radius:16px;box-shadow:0 12px 30px #000a;transition:transform .5s cubic-bezier(.2,1.4,.4,1);z-index:20;white-space:nowrap}
+.toast.on{transform:translate(-50%,0)}
+.sheet{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;z-index:30}
+.sheet.on{display:flex}
+.sheet>div{background:#17141a;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:0 auto;border:1px solid var(--line)}
+.sheet h3{font:700 22px/1.1 Oswald;text-transform:uppercase;margin:0 0 12px}
+.sheet ol{padding-left:20px;margin:0 0 16px}.sheet li{margin:8px 0}
+.sheet .go{margin-top:6px}
+.demo{background:#ff7a1a;color:#1c1405;font:700 12.5px/1.3 "DM Sans";text-align:center;border-radius:10px;padding:7px 10px;margin-bottom:12px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:25}
+.skel{height:520px;border-radius:26px;background:linear-gradient(90deg,#ffffff08,#ffffff14,#ffffff08);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="demo" class="demo" hidden></div>
+  <div class="top"><a class="back" id="back" href="#">← <span id="tBack">Menú</span></a>
+    <div class="lang" role="group" aria-label="Idioma"><button type="button" data-l="es" aria-pressed="true">ES</button><button type="button" data-l="en" aria-pressed="false">EN</button></div></div>
+
+  <div id="loading" class="skel" aria-label="Cargando"></div>
+
+  <!-- inscripción -->
+  <section id="joinView" hidden>
+    <div class="logo" id="jLogo"></div><p class="tag" id="jTag"></p>
+    <form class="join" id="joinForm" novalidate>
+      <h1 id="tJoinH">Únete al club</h1>
+      <p id="tJoinP" style="margin:0;color:var(--mute)">Gratis. Cada compra suma una estrella.</p>
+      <div class="rw"><b id="jGoal">8</b><div><span id="tBuys">compras =</span><br><b id="jReward" style="font:700 16px 'DM Sans';color:var(--ink)"></b></div></div>
+      <label for="fName" id="tName">Tu nombre</label>
+      <input id="fName" type="text" autocomplete="given-name" maxlength="40" required>
+      <label for="fPhone"><span id="tPhone">Teléfono</span> <span style="opacity:.7" id="tOpt">(opcional, para recuperar tu tarjeta)</span></label>
+      <input id="fPhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20">
+      <label class="chk"><input id="fNews" type="checkbox"><span id="tNews">Quiero recibir promociones del negocio.</span></label>
+      <button class="go" id="goBtn" type="submit"><span id="tGo">Crear mi tarjeta</span></button>
+      <div class="err" id="jErr" role="alert"></div>
+      <p class="fine" id="tFine">Usamos tu nombre solo para tu tarjeta de este negocio.</p>
+    </form>
+  </section>
+
+  <!-- tarjeta -->
+  <section id="cardView" hidden>
+    <div class="card" id="card">
+      <div class="flag" id="flag" hidden><i style="background:#f9d616"></i><i style="background:#0b3b9c"></i><i style="background:#cf142b"></i></div>
+      <div class="head"><div class="logo" id="cLogo"></div><small>Club</small></div>
+      <div class="starsWrap"><div id="stars"></div>
+        <div class="count"><b id="cNum">0</b><span id="cGoal">/8</span><p id="cLeft"></p></div></div>
+      <div class="win" id="win"><b id="tWin">¡Ganaste!</b><span id="tWinP">Muestra esta pantalla en el mostrador</span></div>
+      <div class="prize"><div class="ic">🍔</div><div><b id="cReward"></b><span id="tPrizeL">tu premio al completar las estrellas</span><br><span class="pend" id="pend" hidden></span></div></div>
+      <div class="qrBox"><div class="q" id="qr"></div><p><b id="tShow">Muéstralo al pagar</b><span id="tShowP">El empleado lo escanea y te suma una estrella.</span></p></div>
+      <div class="who"><div><span id="tMember">Miembro</span><b id="cName"></b></div><div class="r"><span id="tPrizes">Premios</span><b id="cRed">0</b></div></div>
+    </div>
+    <div class="notice" id="notice"><span>📣</span><span id="noticeT"></span></div>
+    <div class="acts"><button class="btn" id="saveBtn" type="button">📲 <span id="tSave">Guardar</span></button><a class="btn" id="menuBtn" href="#">🍔 <span id="tMenu">Ver menú</span></a></div>
+    <div class="hist" id="hist" hidden><h2 id="tHist">Tus últimas compras</h2><ul id="histL"></ul></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shH"><div>
+  <h3 id="shH">Guarda tu tarjeta</h3>
+  <ol id="shL"></ol>
+  <button class="go" type="button" id="shOk">Listo</button>
+</div></div>
+<canvas class="confetti" id="conf"></canvas>
+
+<script src="../lib/supabase.js"></script>
+<script src="../lib/qrcode.js"></script>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script src="../card.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const P=new URLSearchParams(location.search);
+const SLUG=(P.get('n')||'rolens').toLowerCase();
+const KEY='club-card-'+SLUG;
+let L=(localStorage.getItem('club-lang')||((navigator.language||'es').startsWith('es')?'es':'en'));
+let biz=null,card=null,token=P.get('t')||safeGet(KEY);
+function safeGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function safeSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+
+const T={es:{tBack:'Menú',tJoinH:'Únete al club',tJoinP:'Gratis. Cada compra suma una estrella.',tBuys:'compras =',tName:'Tu nombre',tPhone:'Teléfono',tOpt:'(opcional, para recuperar tu tarjeta)',
+  tNews:'Quiero recibir promociones del negocio.',tGo:'Crear mi tarjeta',tFine:'Usamos tu nombre solo para tu tarjeta de este negocio.',tWin:'¡Ganaste!',tWinP:'Muestra esta pantalla en el mostrador',
+  tPrizeL:'tu premio al completar las estrellas',tShow:'Muéstralo al pagar',tShowP:'El empleado lo escanea y te suma una estrella.',tMember:'Miembro',tPrizes:'Premios',tSave:'Guardar',tMenu:'Ver menú',tHist:'Tus últimas compras',
+  left:n=>n===1?'¡Te falta 1 estrella!':`Te faltan ${n} estrellas`,full:'¡Completaste tu tarjeta!',pend:'Premio de prueba',newStar:'⭐ ¡Nueva estrella!',won:'🎉 ¡Ganaste tu premio!',enjoy:'🍔 ¡Disfrútalo! Empezamos otra vez',
+  stamp:'⭐ Compra',redeem:'🎁 Premio canjeado',shH:'Guarda tu tarjeta',ok:'Listo',
+  andr:['Toca los <b>3 puntos ⋮</b> arriba a la derecha de Chrome.','Toca <b>"Agregar a la pantalla principal"</b>.','Listo: tu tarjeta queda como una app en tu teléfono.'],
+  ios:['Toca el botón <b>Compartir</b> (el cuadro con la flecha ↑).','Baja y toca <b>"Agregar a inicio"</b>.','Listo: tu tarjeta queda como una app en tu iPhone.'],
+  nf:'No encontramos esa tarjeta. Pide ayuda en el mostrador.',demo:'MODO DEMO · los datos se guardan solo en este teléfono'},
+ en:{tBack:'Menu',tJoinH:'Join the club',tJoinP:'Free. Every purchase earns a star.',tBuys:'purchases =',tName:'Your name',tPhone:'Phone',tOpt:'(optional, to recover your card)',
+  tNews:'I want to get promotions from this business.',tGo:'Create my card',tFine:'We only use your name for your card at this business.',tWin:'You won!',tWinP:'Show this screen at the counter',
+  tPrizeL:'your reward when you complete the stars',tShow:'Show it when you pay',tShowP:'Staff scans it and adds a star.',tMember:'Member',tPrizes:'Rewards',tSave:'Save',tMenu:'See menu',tHist:'Your latest purchases',
+  left:n=>n===1?'Just 1 star to go!':`${n} stars to go`,full:'You completed your card!',pend:'Test reward',newStar:'⭐ New star!',won:'🎉 You won your reward!',enjoy:'🍔 Enjoy! Starting over',
+  stamp:'⭐ Purchase',redeem:'🎁 Reward redeemed',shH:'Save your card',ok:'Done',
+  andr:['Tap the <b>3 dots ⋮</b> at the top right of Chrome.','Tap <b>"Add to Home screen"</b>.','Done: your card is now like an app on your phone.'],
+  ios:['Tap the <b>Share</b> button (square with ↑ arrow).','Scroll down and tap <b>"Add to Home Screen"</b>.','Done: your card is now like an app on your iPhone.'],
+  nf:'We could not find that card. Ask at the counter.',demo:'DEMO MODE · data is saved only on this phone'}};
+
+function applyLang(){const t=T[L];document.documentElement.lang=L;
+  Object.keys(t).forEach(k=>{if(typeof t[k]==='string'&&$(k))$(k).textContent=t[k]});
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+  $('shOk').textContent=t.ok;$('demo').textContent=t.demo;if(card)render(false)}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;safeSet('club-lang',L);applyLang()});
+
+function brand(b){const c=(b.brand&&b.brand.colors)||{},r=document.documentElement.style;
+  if(c.accent)r.setProperty('--acc',c.accent);if(c.bg)r.setProperty('--bg',c.bg);if(c.ink)r.setProperty('--ink',c.ink);
+  if(b.brand&&b.brand.font)r.setProperty('--logo',`"${b.brand.font}"`);
+  document.title=(L==='es'?'Mi tarjeta · ':'My card · ')+b.name;
+  ['jLogo','cLogo'].forEach(i=>$(i).textContent=b.name);$('jTag').textContent=(b.brand&&b.brand.tagline)||'';
+  $('flag').hidden=!(b.brand&&b.brand.flag==='ve');
+  const home=(b.brand&&b.brand.home)||'../../'+b.slug+'/';$('back').href=home;$('menuBtn').href=home;
+  $('jGoal').textContent=b.goal;$('jReward').textContent=b.reward}
+
+function fmt(at){return new Date(at).toLocaleString(L==='es'?'es-US':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+
+function render(anim,newIdx){const b=card.business||biz,t=T[L],left=card.goal-card.stamps;
+  $('stars').innerHTML=ClubCard.stars(card.goal,card.stamps,{newIndex:anim?newIdx:undefined,accent:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()});
+  $('cNum').textContent=card.stamps;$('cGoal').textContent='/'+card.goal;
+  $('cLeft').textContent=card.ready?t.full:t.left(left);
+  $('card').classList.toggle('ready',!!card.ready);
+  $('cReward').textContent=b.reward;$('pend').hidden=!!b.approved;$('pend').textContent=t.pend;
+  $('cName').textContent=card.name;$('cRed').textContent=card.total_redeems;
+  $('qr').innerHTML=ClubCard.qr(ClubCard.QR_PREFIX+card.token);
+  $('notice').classList.toggle('on',!!b.notice);$('noticeT').textContent=b.notice||'';
+  const h=(card.history||[]);$('hist').hidden=!h.length;
+  $('histL').innerHTML=h.map(e=>`<li><span>${e.type==='redeem'?t.redeem:t.stamp}</span><time>${fmt(e.at)}</time></li>`).join('')}
+
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
+
+async function load(){
+  try{
+    if(token){const c=await Club.rpc('club_card',{p_token:token});
+      if(c){const prev=card;card=c;biz=c.business;brand(biz);showCard();
+        if(prev&&prev.token===c.token){
+          if(c.cycle>prev.cycle){render(false);toast(T[L].enjoy);confetti()}
+          else if(c.stamps>prev.stamps){render(true,c.stamps-1);navigator.vibrate&&navigator.vibrate([60,40,120]);
+            if(c.ready){toast(T[L].won);confetti()}else toast(T[L].newStar)}
+          else if(c.stamps!==prev.stamps||c.total_redeems!==prev.total_redeems||JSON.stringify(c.business)!==JSON.stringify(prev.business))render(false)}
+        else render(true,c.stamps-1);
+        return}
+      if(P.get('t')){alert(T[L].nf)}token=null}
+    if(!biz){biz=await Club.rpc('club_business',{p_slug:SLUG});if(!biz){document.body.innerHTML='<p style="padding:30px;text-align:center">Negocio no encontrado.</p>';return}brand(biz)}
+    $('loading').hidden=true;$('joinView').hidden=false;
+  }catch(e){$('loading').hidden=true;if(!card){$('joinView').hidden=false;$('jErr').textContent=e.message}}}
+
+function showCard(){$('loading').hidden=true;$('joinView').hidden=true;$('cardView').hidden=false;
+  // el enlace con la tarjeta queda en la barra: si la guardan en la pantalla de inicio, se abre su tarjeta
+  if(token&&P.get('t')!==token){const u=new URL(location.href);u.searchParams.set('n',SLUG);u.searchParams.set('t',token);history.replaceState(null,'',u)}}
+
+$('joinForm').onsubmit=async e=>{e.preventDefault();const btn=$('goBtn');$('jErr').textContent='';
+  const name=$('fName').value.trim();if(name.length<2){$('jErr').textContent=L==='es'?'Escribe tu nombre.':'Please enter your name.';$('fName').focus();return}
+  btn.disabled=true;
+  try{const r=await Club.rpc('club_enroll',{p_slug:SLUG,p_name:name,p_phone:$('fPhone').value,p_news:$('fNews').checked});
+    token=r.token;safeSet(KEY,token);await load();confetti(true)}
+  catch(err){$('jErr').textContent=err.message}finally{btn.disabled=false}};
+
+$('saveBtn').onclick=()=>{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);$('shH').textContent=T[L].shH;
+  $('shL').innerHTML=(ios?T[L].ios:T[L].andr).map(s=>`<li>${s}</li>`).join('');$('sheet').classList.add('on')};
+$('shOk').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').classList.remove('on')};
+
+// confeti dorado
+function confetti(small){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cv=$('conf'),cx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ffc93c','#fff3b0','#f9d616','#0b3b9c','#cf142b','#ffffff'];const ps=Array.from({length:small?60:160},()=>({x:innerWidth/2+(Math.random()-.5)*80,y:innerHeight*.35,vx:(Math.random()-.5)*12,vy:-Math.random()*13-4,r:Math.random()*6+3,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  let f=0;(function step(){cx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()});
+    if(++f<170)requestAnimationFrame(step);else cx.clearRect(0,0,cv.width,cv.height)})()}
+
+// se actualiza sola mientras está abierta
+setInterval(()=>{if(token&&!document.hidden)load()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token)load()});
+addEventListener('storage',e=>{if(Club.demo&&e.key==='club-demo-db-v1'&&token)load()});
+
+$('demo').hidden=!Club.demo;
+applyLang();load();
+</script>
+</body>
+</html>

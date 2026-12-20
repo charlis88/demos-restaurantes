@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0b10">
-<title>Rolen's Burger · Menú</title>
+<title>Rolen's Burger</title>
 <meta name="description" content="Prototipo de app para el food truck Rolen's Burger: menú con fotos reales, platos en 3D y realidad aumentada, en español e inglés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Oswald:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -71,6 +71,50 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
 .arbtn{width:100%;background:linear-gradient(90deg,var(--yel),var(--org));color:#1c1405}
 .arbtn:disabled{opacity:.5}
 .foot{text-align:center;color:var(--mute);font-size:12.5px;margin-top:10px}
+/* ---- accesos rápidos ---- */
+.hub{max-width:560px;margin:0 auto 22px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;min-height:104px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;text-align:left;font:inherit;box-shadow:0 12px 30px #0008;overflow:hidden;transition:transform .15s}
+.tile:active{transform:scale(.97)}
+.tile .ic{font-size:30px;line-height:1;margin-bottom:auto}
+.tile b{font:700 19px/1.05 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.tile small{font-size:12.5px;color:var(--mute);line-height:1.3}
+.tile.club{grid-column:1/-1;min-height:124px;background:linear-gradient(115deg,#2a1f05 0%,#17131b 62%);border-color:#ffc93c55;padding-right:130px}
+.tile.club b{font-size:24px;color:var(--yel)}
+.tile.club .fl{position:absolute;left:0;right:0;top:0;height:6px;display:flex}.tile.club .fl i{flex:1}
+.tile.club svg{position:absolute;right:10px;top:50%;width:122px;transform:translateY(-50%);filter:drop-shadow(0 0 10px #ffc93c55)}
+.tile.wa{background:linear-gradient(140deg,#0f3d22,#17131b 70%);border-color:#25d36655}
+.tile .badge{position:absolute;right:10px;top:10px;min-width:26px;height:26px;border-radius:13px;background:var(--yel);color:#1c1405;font:700 14px/26px "DM Sans";text-align:center;padding:0 7px}
+/* ---- pedido ---- */
+.add{display:flex;gap:10px;margin-bottom:10px}
+.add .plus{flex:1;background:#ffffff14;border:1px solid var(--line);color:var(--ink)}
+.add .qty{display:none;align-items:center;gap:4px;background:#ffffff14;border:1px solid var(--line);border-radius:999px;padding:3px}
+.add .qty button{min-height:40px;width:40px;padding:0;background:#ffffff1a;color:var(--ink);font-size:20px}
+.add .qty span{min-width:28px;text-align:center;font:700 18px Oswald;font-variant-numeric:tabular-nums}
+.add.on .plus{display:none}.add.on .qty{display:flex;flex:1;justify-content:space-between}
+#cartBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;max-width:536px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:18px;min-height:60px;padding:0 18px;background:#25d366;color:#05270f;font:700 17px/1 "DM Sans";box-shadow:0 16px 40px #000c;transform:translateY(150%);transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
+#cartBar.on{transform:none}
+#cartBar span:last-child{font:700 20px Oswald;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet>div{width:100%;max-width:560px;margin:0 auto;max-height:92svh;overflow:auto;background:#19151c;border:1px solid var(--line);border-radius:26px 26px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{font:700 24px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 12px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff12}
+.li .q{display:flex;align-items:center;gap:6px}.li .q button{min-height:36px;width:36px;padding:0;background:#ffffff1a;color:var(--ink);font-size:18px}
+.li .q span{min-width:22px;text-align:center;font-weight:700}
+.tot{display:flex;justify-content:space-between;font:700 22px Oswald;margin:14px 0 4px}
+.sheet label{display:block;font-size:13.5px;color:var(--mute);margin:12px 0 6px}
+.sheet input,.sheet textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid #ffffff2a;background:#0007;color:var(--ink);font:500 16px "DM Sans";padding:0 14px}
+.sheet textarea{min-height:64px;padding:10px 14px;resize:vertical}
+.tog{display:flex;background:#ffffff12;border-radius:14px;padding:4px;gap:4px}
+.tog button{flex:1;min-height:44px;border-radius:10px;background:none;color:var(--ink);font-size:14.5px}
+.tog button[aria-pressed=true]{background:var(--yel);color:#1c1405}
+.send{width:100%;min-height:58px;margin-top:16px;background:#25d366;color:#05270f;font-size:17px;border-radius:16px}
+.ghost{width:100%;margin-top:8px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:16px}
+.soc{display:flex;flex-direction:column;gap:10px}
+.soc a{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 16px;border-radius:16px;background:#ffffff10;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+.soc a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.soc a .ic{font-size:28px}
+.note{font-size:12.5px;color:var(--mute);text-align:center;margin-top:10px}
 .foot b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.dish{opacity:1;transform:none}}
 </style>
@@ -91,10 +135,39 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
 <main id="menu">
   <div class="mhead"><div class="logo">Rolen's Burger</div>
     <div class="lang" role="group" aria-label="Idioma"><button type="button" data-l="es" aria-pressed="true">ES</button><button type="button" data-l="en" aria-pressed="false">EN</button></div></div>
+  <div class="hub" id="hub">
+    <a class="tile club" id="tClub" href="../club/tarjeta/?n=rolens"><span class="fl"><i style="background:#f9d616"></i><i style="background:#0b3b9c"></i><i style="background:#cf142b"></i></span>
+      <span class="ic">🎟️</span><b id="hClubT">Club Rolen's</b><small id="hClubS">8 compras = 1 hamburguesa gratis</small><span id="hStars"></span></a>
+    <button class="tile" type="button" id="tMenu"><span class="ic">🍔</span><b id="hMenuT">Menú</b><small id="hMenuS">Fotos, 3D y en tu mesa</small></button>
+    <button class="tile wa" type="button" id="tOrder"><span class="ic">💬</span><b id="hOrdT">Pedir</b><small id="hOrdS">Por WhatsApp</small><span class="badge" id="hBadge" hidden>0</span></button>
+    <a class="tile" id="tReview" target="_blank" rel="noopener"><span class="ic">⭐</span><b id="hRevT">Tu reseña</b><small id="hRevS">Cuéntanos en Google</small></a>
+    <button class="tile" type="button" id="tSocial"><span class="ic">📸</span><b id="hSocT">Síguenos</b><small>@rolens_burgers</small></button>
+  </div>
   <div class="intro-txt"><h2 id="mT">Nuestro menú</h2><p id="mS">Míralo en foto, gíralo en 3D o ponlo en tu mesa.</p></div>
   <div id="list"></div>
   <p class="foot" id="foot"></p>
 </main>
+
+<button id="cartBar" type="button" aria-live="polite"><span id="cbT">💬 Ver pedido</span><span id="cbTot">$0</span></button>
+
+<div class="sheet" id="shOrder" role="dialog" aria-modal="true" aria-labelledby="oH"><div>
+  <h3 id="oH">Tu pedido</h3>
+  <div id="oList"></div>
+  <div class="tot"><span id="oTotT">Total</span><span id="oTot">$0</span></div>
+  <label for="oName" id="oNameL">Tu nombre</label><input id="oName" autocomplete="given-name" maxlength="40">
+  <label id="oWhereL">¿Cómo lo quieres?</label>
+  <div class="tog" role="group"><button type="button" data-w="here" aria-pressed="true" id="oHere">Comer aquí</button><button type="button" data-w="togo" aria-pressed="false" id="oTogo">Para llevar</button></div>
+  <label for="oNote" id="oNoteL">Nota (opcional)</label><textarea id="oNote" maxlength="200"></textarea>
+  <button class="send" type="button" id="oSend">Enviar por WhatsApp</button>
+  <button class="ghost" type="button" id="oClose">Seguir viendo el menú</button>
+  <p class="note" id="oDemo"></p>
+</div></div>
+
+<div class="sheet" id="shSoc" role="dialog" aria-modal="true" aria-labelledby="sH"><div>
+  <h3 id="sH">Síguenos</h3>
+  <div class="soc" id="socL"></div>
+  <button class="ghost" type="button" id="sClose">Cerrar</button>
+</div></div>
 
 <script src="lib/model-viewer.min.js" type="module"></script>
 <script>
@@ -115,9 +188,17 @@ const DISHES=[
 ];
 const TXT={
  es:{tSub:'Sabor venezolano en Orlando',hT:'Desliza hacia arriba',wT:'Tu mesa está lista',wS:'Sigue bajando para ver el menú',mT:'Nuestro menú',mS:'Míralo en foto, gíralo en 3D o ponlo en tu mesa.',photo:'Foto',d3:'3D',ar:'📷 Verlo en mi mesa',drag:'Gíralo con el dedo',cal:'calorías aprox.',lleva:'Lleva',
-   foot:'<b>Prototipo.</b> Precios y calorías de ejemplo.',noAR:'Para verlo en tu mesa, abre la página en el teléfono.'},
+   foot:'<b>Prototipo.</b> Precios y calorías de ejemplo.',noAR:'Para verlo en tu mesa, abre la página en el teléfono.',
+   hClubT:"Club Rolen's",hClubS:'8 compras = 1 hamburguesa gratis',hMenuT:'Menú',hMenuS:'Fotos, 3D y en tu mesa',hOrdT:'Pedir',hOrdS:'Por WhatsApp',hRevT:'Tu reseña',hRevS:'Cuéntanos en Google',hSocT:'Síguenos',
+   add:'＋ Agregar al pedido',cbT:'💬 Ver pedido',oH:'Tu pedido',oTotT:'Total',oNameL:'Tu nombre',oWhereL:'¿Cómo lo quieres?',oHere:'Comer aquí',oTogo:'Para llevar',oNoteL:'Nota (opcional)',oSend:'Enviar por WhatsApp',oClose:'Seguir viendo el menú',
+   empty:'Todavía no agregaste nada. Toca "Agregar al pedido" en los platos del menú.',sH:'Síguenos',sClose:'Cerrar',ig:'Fotos, videos y novedades',
+   msgHi:"Hola Rolen's 👋 Quiero hacer este pedido:",msgName:'Nombre',msgHow:'Para',msgNote:'Nota',demoWa:'Demo: WhatsApp te pedirá a quién enviarlo. Con el número del negocio irá directo.'},
  en:{tSub:'Venezuelan flavor in Orlando',hT:'Swipe up',wT:'Your table is ready',wS:'Keep scrolling to see the menu',mT:'Our menu',mS:'See the photo, spin it in 3D or put it on your table.',photo:'Photo',d3:'3D',ar:'📷 See it on my table',drag:'Drag to spin',cal:'approx. calories',lleva:'Includes',
-   foot:'<b>Prototype.</b> Sample prices and calories.',noAR:'Open this page on your phone to see it on your table.'}};
+   foot:'<b>Prototype.</b> Sample prices and calories.',noAR:'Open this page on your phone to see it on your table.',
+   hClubT:"Rolen's Club",hClubS:'8 purchases = 1 free burger',hMenuT:'Menu',hMenuS:'Photos, 3D and on your table',hOrdT:'Order',hOrdS:'On WhatsApp',hRevT:'Review us',hRevS:'Tell us on Google',hSocT:'Follow us',
+   add:'＋ Add to order',cbT:'💬 View order',oH:'Your order',oTotT:'Total',oNameL:'Your name',oWhereL:'How do you want it?',oHere:'Eat here',oTogo:'To go',oNoteL:'Note (optional)',oSend:'Send on WhatsApp',oClose:'Keep browsing the menu',
+   empty:'Nothing added yet. Tap "Add to order" on the menu dishes.',sH:'Follow us',sClose:'Close',ig:'Photos, videos and news',
+   msgHi:"Hi Rolen's 👋 I'd like to order:",msgName:'Name',msgHow:'For',msgNote:'Note',demoWa:'Demo: WhatsApp will ask who to send it to. With the business number it goes straight there.'}};
 let L='es';
 const $=id=>document.getElementById(id);
 
@@ -129,6 +210,7 @@ DISHES.forEach(d=>{const c=document.createElement('article');c.className='dish';
     <div class="drag hide"></div></div>
     <div class="body"><div class="row"><div class="name"></div><div class="price">$${d.price.toFixed(2)}</div></div>
     <p class="desc"></p><div class="chips"></div><div class="meta"><span>🔥 <b>≈ ${d.cal}</b> <span class="calT"></span></span></div>
+    <div class="add" data-id="${d.id}"><button type="button" class="plus"></button><div class="qty"><button type="button" data-d="-1" aria-label="Quitar uno">−</button><span>1</span><button type="button" data-d="1" aria-label="Agregar uno">+</button></div></div>
     <button type="button" class="arbtn"></button></div>`;
   list.appendChild(c);
   const media=c.querySelector('.media'),img=media.querySelector('img');let mv=null;
@@ -145,12 +227,56 @@ DISHES.forEach(d=>{const c=document.createElement('article');c.className='dish';
   c.querySelector('.arbtn').onclick=async()=>{const m=getMV();setView('3d');
     try{await m.updateComplete;if(!m.loaded)await new Promise(r=>m.addEventListener('load',r,{once:true}));if(m.canActivateAR)m.activateAR();else alert(TXT[L].noAR)}catch(e){alert(TXT[L].noAR)}};
 });
-function applyLang(){const t=TXT[L];document.documentElement.lang=L;['tSub','hT','wT','wS','mT','mS'].forEach(k=>$(k).textContent=t[k]);$('foot').innerHTML=t.foot;
+function applyLang(){const t=TXT[L];document.documentElement.lang=L;['tSub','hT','wT','wS','mT','mS','hClubT','hClubS','hMenuT','hMenuS','hOrdT','hOrdS','hRevT','hRevS','hSocT','oH','oTotT','oNameL','oWhereL','oHere','oTogo','oNoteL','oSend','oClose','sH','sClose'].forEach(k=>$(k).textContent=t[k]);$('foot').innerHTML=t.foot;
+  document.querySelectorAll('.add .plus').forEach(b=>b.textContent=t.add);renderCart();
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
   DISHES.forEach(d=>{const c=$('d-'+d.id),x=d[L];c.querySelector('.name').textContent=x.name;c.querySelector('.desc').textContent=x.desc;
     c.querySelector('.chips').innerHTML='';x.tags.forEach(s=>{const e=document.createElement('span');e.textContent=s;c.querySelector('.chips').appendChild(e)});
     c.querySelector('.calT').textContent=t.cal;c.querySelector('.arbtn').textContent=t.ar;c.querySelector('.drag').textContent=t.drag;
     c.querySelector('[data-v=photo]').textContent=t.photo;c.querySelector('[data-v="3d"]').textContent=t.d3;c.querySelector('img').alt=x.name})}
+/* ---------- datos del negocio (cambiar aquí para otro cliente) ---------- */
+const BIZ={
+  wa:'',   // número de WhatsApp del negocio con código de país, ej. '16892463678'. Vacío = demo (WhatsApp pregunta a quién enviar)
+  instagram:'rolens_burgers',
+  review:'https://www.google.com/maps/search/?api=1&query=Rolen%27s%20Burger%20Lake%20Nona%20Orlando',  // luego: enlace directo de reseña de Google
+  club:'../club/tarjeta/?n=rolens'};
+
+/* ---------- accesos rápidos ---------- */
+$('tReview').href=BIZ.review;$('tClub').href=BIZ.club;
+$('hStars').outerHTML=(()=>{let s='<svg viewBox="0 0 120 60" aria-hidden="true">';for(let i=0;i<8;i++){const a=(160-i*20)*Math.PI/180,x=60+50*Math.cos(a),y=62-50*Math.sin(a);let d='';
+  for(let k=0;k<10;k++){const b=-Math.PI/2+k*Math.PI/5,r=k%2?3.2:7.5;d+=(k?'L':'M')+(x+r*Math.cos(b)).toFixed(1)+' '+(y+r*Math.sin(b)).toFixed(1)}
+  s+=`<path d="${d}Z" fill="${i<3?'#ffc93c':'none'}" stroke="${i<3?'#fff3b0':'#ffffff66'}" stroke-width="1.2"/>`}return s+'</svg>'})();
+$('tMenu').onclick=()=>$('list').scrollIntoView({behavior:'smooth'});
+$('tOrder').onclick=()=>openOrder();
+$('tSocial').onclick=()=>{$('socL').innerHTML=`<a href="https://instagram.com/${BIZ.instagram}" target="_blank" rel="noopener"><span class="ic">📸</span><span>Instagram<small>@${BIZ.instagram} · ${TXT[L].ig}</small></span></a>
+  <a href="${BIZ.review}" target="_blank" rel="noopener"><span class="ic">⭐</span><span>Google<small>${TXT[L].hRevS}</small></span></a>`;$('shSoc').classList.add('on')};
+$('sClose').onclick=()=>$('shSoc').classList.remove('on');
+
+/* ---------- pedido por WhatsApp ---------- */
+const cart={};let where='here';
+const money=n=>'$'+n.toFixed(2);
+function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
+function cartTotal(){return DISHES.reduce((a,d)=>a+(cart[d.id]||0)*d.price,0)}
+function setQty(id,q){if(q<=0)delete cart[id];else cart[id]=Math.min(20,q);renderCart()}
+function renderCart(){const n=cartCount(),t=TXT[L];
+  document.querySelectorAll('.add').forEach(a=>{const q=cart[a.dataset.id]||0;a.classList.toggle('on',q>0);a.querySelector('.qty span').textContent=q});
+  $('cartBar').classList.toggle('on',n>0);$('cbT').textContent=`${t.cbT} (${n})`;$('cbTot').textContent=money(cartTotal());
+  $('hBadge').hidden=!n;$('hBadge').textContent=n;
+  $('oList').innerHTML=n?DISHES.filter(d=>cart[d.id]).map(d=>`<div class="li"><span>${d[L].name}<br><small style="color:var(--mute)">${money(d.price)}</small></span><span class="q"><button type="button" data-id="${d.id}" data-d="-1" aria-label="−">−</button><span>${cart[d.id]}</span><button type="button" data-id="${d.id}" data-d="1" aria-label="+">+</button></span></div>`).join(''):`<p style="color:var(--mute)">${t.empty}</p>`;
+  $('oList').querySelectorAll('button').forEach(b=>b.onclick=()=>setQty(b.dataset.id,(cart[b.dataset.id]||0)+(+b.dataset.d)));
+  $('oTot').textContent=money(cartTotal());$('oSend').disabled=!n;$('oDemo').textContent=BIZ.wa?'':t.demoWa}
+document.querySelectorAll('.add').forEach(a=>{a.querySelector('.plus').onclick=()=>setQty(a.dataset.id,1);
+  a.querySelectorAll('.qty button').forEach(b=>b.onclick=()=>setQty(a.dataset.id,(cart[a.dataset.id]||0)+(+b.dataset.d)))});
+function openOrder(){renderCart();$('shOrder').classList.add('on')}
+$('cartBar').onclick=openOrder;$('oClose').onclick=()=>$('shOrder').classList.remove('on');
+[$('shOrder'),$('shSoc')].forEach(s=>s.onclick=e=>{if(e.target===s)s.classList.remove('on')});
+document.querySelectorAll('.tog button').forEach(b=>b.onclick=()=>{where=b.dataset.w;document.querySelectorAll('.tog button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('oSend').onclick=()=>{const t=TXT[L];if(!cartCount())return;
+  const lines=DISHES.filter(d=>cart[d.id]).map(d=>`• ${cart[d.id]} × ${d[L].name} — ${money(d.price*cart[d.id])}`);
+  const nm=$('oName').value.trim(),nt=$('oNote').value.trim();
+  const msg=[t.msgHi,'',...lines,'',`*${t.oTotT}: ${money(cartTotal())}*`,`${t.msgHow}: ${where==='here'?t.oHere:t.oTogo}`,nm&&`${t.msgName}: ${nm}`,nt&&`${t.msgNote}: ${nt}`].filter(x=>typeof x==='string').join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  location.href=(BIZ.wa?`https://wa.me/${BIZ.wa}`:'https://wa.me/')+'?text='+encodeURIComponent(msg)};
+
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;applyLang()});
 applyLang();
 // las tarjetas aparecen suavemente al llegar a ellas
