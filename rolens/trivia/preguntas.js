@@ -1,0 +1,68 @@
+// Banco de preguntas. La primera respuesta es la correcta (el juego las mezcla).
+// img: nombre de la foto de cada opción en la carpeta fotos/ (mismo orden que las respuestas).
+window.TRIVIA_CATS = {
+  nat: { n: 'Naturaleza y lugares', e: '🌿' },
+  sim: { n: 'Símbolos y animales', e: '🐦' },
+  his: { n: 'Historia', e: '📜' },
+  com: { n: 'Comida', e: '🍽️' },
+  cul: { n: 'Cultura', e: '🎵' },
+  dep: { n: 'Deportes', e: '⚾' },
+  num: { n: 'Números de Venezuela', e: '🔢' },
+};
+window.TRIVIA = [
+  { c: 'nat', q: '¿Cuál es el río más largo de Venezuela?', a: ['Orinoco', 'Caroní', 'Apure', 'Caura'], img: ['orinoco', 'caroni', 'apure', 'caura'] },
+  { c: 'nat', q: '¿Cómo se llama la cascada más alta del mundo?', a: ['Salto Ángel', 'Salto Sapo', 'Salto Pará', 'Salto Kamá'], img: ['salto_angel', 'salto_sapo', 'salto_para', 'salto_kama'] },
+  { c: 'nat', q: '¿Cuál es la montaña más alta de Venezuela?', a: ['Pico Bolívar', 'Pico Humboldt', 'Pico Naiguatá', 'Pico Espejo'], img: ['pico_bolivar', 'pico_humboldt', 'pico_naiguata', 'pico_espejo'] },
+  { c: 'nat', q: '¿Cuál es el lago más grande de Venezuela?', a: ['Lago de Maracaibo', 'Lago de Valencia', 'Laguna de Sinamaica', 'Laguna de Tacarigua'], img: ['lago_maracaibo', 'lago_valencia', 'laguna_sinamaica', 'laguna_tacarigua'] },
+  { c: 'nat', q: '¿Cómo se llaman las montañas planas de la Gran Sabana?', a: ['Tepuyes', 'Médanos', 'Morichales', 'Páramos'], img: ['tepuyes', 'medanos', 'morichales', 'paramos'] },
+  { c: 'nat', q: '¿En qué estado están los Médanos de Coro?', a: ['Falcón', 'Zulia', 'Lara', 'Sucre'] },
+  { c: 'nat', q: '¿Dónde se ve el Relámpago del Catatumbo?', a: ['Zulia', 'Mérida', 'Bolívar', 'Amazonas'] },
+  { c: 'nat', q: '¿En qué estado está la Isla de Margarita?', a: ['Nueva Esparta', 'Sucre', 'Falcón', 'Anzoátegui'] },
+  { c: 'nat', q: '¿En qué ciudad está el teleférico Mukumbarí?', a: ['Mérida', 'Caracas', 'San Cristóbal', 'Barquisimeto'] },
+
+  { c: 'sim', q: '¿Cuál es el árbol nacional de Venezuela?', a: ['Araguaney', 'Samán', 'Ceiba', 'Apamate'], img: ['araguaney', 'saman', 'ceiba', 'apamate'] },
+  { c: 'sim', q: '¿Cuál es el ave nacional de Venezuela?', a: ['Turpial', 'Guacamaya', 'Cardenalito', 'Colibrí'], img: ['turpial', 'guacamaya', 'cardenalito', 'colibri'] },
+  { c: 'sim', q: '¿Cuál es la flor nacional de Venezuela?', a: ['Orquídea', 'Cayena', 'Rosa', 'Girasol'], img: ['orquidea', 'cayena', 'rosa', 'girasol'] },
+  { c: 'sim', q: '¿Cuál es el roedor más grande del mundo, que vive en los llanos?', a: ['Chigüire', 'Lapa', 'Báquiro', 'Picure'], img: ['chiguire', 'lapa', 'baquiro', 'picure'] },
+  { c: 'sim', q: '¿Cuántas estrellas tiene la bandera de Venezuela?', a: ['8', '6', '7', '9'] },
+  { c: 'sim', q: '¿Cómo se llama el himno nacional?', a: ['Gloria al Bravo Pueblo', 'Alma Llanera', 'Venezuela', 'Patria Querida'] },
+
+  { c: 'his', q: '¿Cuándo nació Simón Bolívar?', a: ['24 de julio de 1783', '5 de julio de 1811', '24 de junio de 1783', '17 de diciembre de 1783'] },
+  { c: 'his', q: '¿Cuándo murió Simón Bolívar?', a: ['17 de diciembre de 1830', '24 de julio de 1830', '5 de julio de 1830', '19 de abril de 1831'] },
+  { c: 'his', q: '¿En qué ciudad murió Bolívar?', a: ['Santa Marta, Colombia', 'Caracas', 'Lima', 'Bogotá'] },
+  { c: 'his', q: '¿Qué día se firmó la Independencia de Venezuela?', a: ['5 de julio de 1811', '19 de abril de 1810', '24 de junio de 1821', '12 de octubre de 1811'] },
+  { c: 'his', q: '¿En qué año fue la Batalla de Carabobo?', a: ['1821', '1811', '1819', '1830'] },
+  { c: 'his', q: '¿Quién trajo la bandera tricolor por primera vez a Venezuela?', a: ['Francisco de Miranda', 'Simón Bolívar', 'José Antonio Páez', 'Antonio José de Sucre'] },
+  { c: 'his', q: '¿Quién fue el maestro que acompañó a Bolívar a jurar en el Monte Sacro?', a: ['Simón Rodríguez', 'Francisco de Miranda', 'José Antonio Páez', 'Antonio José de Sucre'] },
+  { c: 'his', q: '¿Cuál es la capital de Venezuela?', a: ['Caracas', 'Maracaibo', 'Valencia', 'Mérida'] },
+
+  { c: 'com', q: '¿Cuál es el plato nacional de Venezuela?', a: ['Pabellón criollo', 'Hallaca', 'Asado negro', 'Arepa'], img: ['pabellon', 'hallaca', 'asado_negro', 'arepa'] },
+  { c: 'com', q: '¿En qué hoja se envuelve la hallaca?', a: ['Hoja de plátano', 'Hoja de maíz', 'Papel de aluminio', 'Hoja de lechuga'] },
+  { c: 'com', q: '¿Con qué se hace la cachapa?', a: ['Maíz tierno', 'Harina de trigo', 'Yuca', 'Plátano'] },
+  { c: 'com', q: '¿Qué lleva la reina pepiada?', a: ['Pollo y aguacate', 'Carne y queso', 'Caraotas y queso', 'Pernil'] },
+  { c: 'com', q: '¿Qué lleva por dentro el tequeño?', a: ['Queso blanco', 'Jamón', 'Chocolate', 'Pollo'] },
+  { c: 'com', q: '¿Qué lleva el pan de jamón?', a: ['Jamón, aceitunas y pasas', 'Jamón y queso', 'Jamón y huevo', 'Jamón y piña'] },
+  { c: 'com', q: '¿Cuál es la bebida típica de Navidad?', a: ['Ponche crema', 'Chicha', 'Papelón con limón', 'Malta'] },
+  { c: 'com', q: '¿Cuál de estos es el golfeado?', a: ['Golfeado', 'Cachito', 'Pan de jamón', 'Acemita'], img: ['golfeado', 'cachito', 'pan_jamon', 'acemita'] },
+
+  { c: 'cul', q: '¿Cuál es el baile nacional de Venezuela?', a: ['Joropo', 'Salsa', 'Gaita', 'Merengue'] },
+  { c: 'cul', q: '¿Cuántas cuerdas tiene el cuatro venezolano?', a: ['4', '5', '6', '3'] },
+  { c: 'cul', q: '¿De qué estado es típica la gaita?', a: ['Zulia', 'Lara', 'Mérida', 'Sucre'] },
+  { c: 'cul', q: '¿Qué significa "pana"?', a: ['Amigo', 'Pan dulce', 'Problema', 'Dinero'] },
+  { c: 'cul', q: '¿Qué significa "chamo"?', a: ['Muchacho', 'Comida', 'Fiesta', 'Señor mayor'] },
+  { c: 'cul', q: '¿De dónde son los Diablos Danzantes más famosos?', a: ['San Francisco de Yare', 'Coro', 'Mérida', 'Maracaibo'] },
+
+  { c: 'dep', q: '¿Cuál es el deporte más popular de Venezuela?', a: ['Béisbol', 'Fútbol', 'Básquet', 'Boxeo'] },
+  { c: 'dep', q: '¿Qué venezolano ganó la Triple Corona de bateo en 2012?', a: ['Miguel Cabrera', 'Omar Vizquel', 'Andrés Galarraga', 'Johan Santana'] },
+  { c: 'dep', q: '¿Quién fue el primer venezolano en el Salón de la Fama del béisbol?', a: ['Luis Aparicio', 'Omar Vizquel', 'David Concepción', 'Miguel Cabrera'] },
+
+  { c: 'num', q: '¿Cuánto mide Venezuela?', a: ['916.445 km²', '250.000 km²', '2,5 millones de km²', '8 millones de km²'] },
+  { c: 'num', q: '¿Cuánto mide de alto el Salto Ángel?', a: ['979 metros', '120 metros', '450 metros', '2.500 metros'] },
+  { c: 'num', q: '¿Cuánto mide de alto el Pico Bolívar?', a: ['4.978 metros', '1.200 metros', '2.900 metros', '8.800 metros'] },
+  { c: 'num', q: '¿Cuánto mide de largo el río Orinoco?', a: ['2.140 km', '300 km', '900 km', '6.500 km'] },
+  { c: 'num', q: '¿Cuántos estados tiene Venezuela, además del Distrito Capital?', a: ['23', '10', '35', '50'] },
+  { c: 'num', q: '¿Cuánto mide el Puente sobre el Lago de Maracaibo?', a: ['8,7 km', '2 km', '25 km', '60 km'] },
+  { c: 'num', q: '¿Qué tamaño tiene el Lago de Maracaibo?', a: ['13.200 km²', '500 km²', '90.000 km²', '400.000 km²'] },
+  { c: 'num', q: '¿En qué año llegó Colón a Venezuela?', a: ['1498', '1300', '1650', '1810'] },
+  { c: 'num', q: '¿Cuántos años tenía Bolívar cuando murió?', a: ['47', '25', '70', '90'] },
+];

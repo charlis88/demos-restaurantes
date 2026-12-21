@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b10">
+<title>Trivia venezolana · Rolen's Burger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&family=Oswald:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0b10;--card:#17141b;--ink:#fff7ec;--mute:#bdb2a5;--yel:#ffc93c;--ok:#3ddc84;--bad:#ff5e57;--blue:#2f6bff;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 60% at 50% 0%,#2a2210 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.4 "DM Sans",system-ui,sans-serif;min-height:100svh}
+main{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));min-height:100svh;display:flex;flex-direction:column}
+button,a.btn{font:700 16px/1.15 "DM Sans",sans-serif;border:0;border-radius:16px;min-height:54px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit;text-decoration:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.pri{background:linear-gradient(90deg,var(--yel),#ff8a1f);color:#1c1405}
+.sec{background:#ffffff12;border:1px solid var(--line)}
+.wide{width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.back{min-height:42px;font-size:14px;padding:0 14px;border-radius:999px}
+.flag{display:flex;height:6px;border-radius:6px;overflow:hidden;margin:6px 0 14px}.flag i{flex:1}
+.logo{font:400 40px/1 Yellowtail,cursive;color:var(--yel)}
+h1{font:700 36px/1 Oswald,sans-serif;text-transform:uppercase;margin:0}
+h2{font:700 24px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0}
+.muted{color:var(--mute);font-size:14.5px}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input{width:100%;min-height:54px;border-radius:14px;border:1px solid #ffffff2e;background:#0007;color:var(--ink);font:600 18px "DM Sans";padding:0 14px}
+input.code{text-align:center;font:700 34px Oswald;letter-spacing:10px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.err{color:var(--bad);font-size:14.5px;min-height:20px;margin-top:6px;text-align:center}
+.hide{display:none!important}
+.spacer{flex:1}
+/* sala de espera */
+.qr{background:#fff;border-radius:18px;padding:12px;width:210px;height:210px;margin:12px auto}
+.qr svg{width:100%;height:100%;display:block}
+.bigcode{font:700 52px/1 Oswald;letter-spacing:8px;text-align:center;color:var(--yel)}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.pl{background:#ffffff0d;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.pl b{display:block;font-size:17px;margin-top:4px;word-break:break-word}
+.pl.wait b{color:var(--mute);font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.pl.wait .dot{background:#666;box-shadow:none;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.3}}
+/* marcador */
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:12px}
+.score .s{background:#ffffff0d;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.score .s.me{border-color:#ffc93c66}
+.score .s small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score .s b{font:700 28px/1 Oswald;font-variant-numeric:tabular-nums}
+.score .s.r{text-align:right}
+.score .n{font:700 14px Oswald;color:var(--mute)}
+/* tarjeta de la pregunta */
+.qcard{position:relative;background:linear-gradient(160deg,#fff8ea,#f3e6cf);color:#1d1508;border-radius:24px;padding:18px 18px 16px;box-shadow:0 20px 40px #000a;animation:deal .45s cubic-bezier(.2,1.2,.4,1)}
+@keyframes deal{from{transform:translateY(30px) rotate(-3deg) scale(.94);opacity:0}}
+.qcard .chip{display:inline-flex;gap:6px;align-items:center;background:#1d1508;color:var(--yel);font:700 12px "DM Sans";letter-spacing:.8px;text-transform:uppercase;border-radius:999px;padding:6px 10px}
+.qcard .qn{float:right;font:700 14px Oswald;color:#7a6a52}
+.qcard p{font:700 22px/1.2 "DM Sans";margin:12px 0 0}
+.timer{height:8px;border-radius:8px;background:#0000001a;margin-top:14px;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3ddc84,#ffc93c,#ff5e57);transform-origin:left;transition:transform linear}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts.photo{grid-template-columns:1fr 1fr}
+.opt{position:relative;background:var(--card);border:2px solid #ffffff22;border-radius:18px;min-height:62px;padding:12px 14px;text-align:left;font:700 17px/1.2 "DM Sans";color:var(--ink);justify-content:flex-start;transition:transform .12s,border-color .2s,background .2s}
+.opt:active{transform:scale(.97)}
+.opt .k{flex:none;width:30px;height:30px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font:700 14px Oswald;color:var(--yel)}
+.opts.photo .opt{flex-direction:column;align-items:stretch;padding:0;overflow:hidden;min-height:0;text-align:center}
+.opts.photo .opt .ph{aspect-ratio:1;background:linear-gradient(135deg,#2c2410,#1a1530);display:grid;place-items:center;font-size:40px}
+.opts.photo .opt img{width:100%;height:100%;object-fit:cover;display:block}
+.opts.photo .opt .lab{padding:10px 8px 11px;font-size:15.5px}
+.opts.photo .opt .k{position:absolute;left:8px;top:8px;background:#0009}
+.opt.mine{border-color:var(--yel)}
+.opt.good{border-color:var(--ok);background:#12351f}
+.opt.bad{border-color:var(--bad);background:#3a1414}
+.opt.dim{opacity:.45}
+.banner{margin-top:14px;border-radius:18px;padding:14px;text-align:center;font:700 19px/1.2 "DM Sans";animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.banner.win{background:#12351f;border:1px solid #3ddc8488;color:#c8ffd9}
+.banner.lose{background:#3a1414;border:1px solid #ff5e5788;color:#ffd1cc}
+.banner.info{background:#ffffff10;border:1px solid var(--line)}
+.banner small{display:block;font:500 14px "DM Sans";margin-top:4px;opacity:.85}
+/* final */
+.trophy{font-size:80px;text-align:center;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.final{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.final div{background:#ffffff0d;border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}
+.final .w{border-color:var(--yel);background:#ffc93c1a}
+.final b{display:block;font:700 44px/1 Oswald;margin-top:4px}
+canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><button class="sec back" type="button" id="back">← Menú</button><span class="muted" id="netState"></span></div>
+
+  <!-- inicio -->
+  <section id="vHome" class="stack spacer">
+    <div style="margin-top:8px"><div class="logo">Rolen's</div><h1>Trivia venezolana</h1></div>
+    <div class="flag"><i style="background:#f9d616"></i><i style="background:#0b3b9c"></i><i style="background:#cf142b"></i></div>
+    <p class="muted" style="margin:0">Dos amigos, cada uno con su teléfono. A los dos les sale la misma pregunta: <b style="color:var(--ink)">el primero que acierta gana el punto.</b> 10 preguntas sobre Venezuela.</p>
+    <label for="name">Tu nombre</label><input id="name" maxlength="16" autocomplete="given-name" placeholder="Ej. Carlos">
+    <div class="spacer"></div>
+    <button class="pri wide" type="button" id="bHost">🎲 Crear partida</button>
+    <button class="sec wide" type="button" id="bJoinShow">🔗 Unirme con un código</button>
+    <div id="joinBox" class="hide stack"><label for="code">Código de 4 números</label><input id="code" class="code" inputmode="numeric" maxlength="4" placeholder="0000"><button class="pri wide" type="button" id="bJoin">Entrar</button></div>
+    <div class="err" id="homeErr" role="alert"></div>
+  </section>
+
+  <!-- sala de espera -->
+  <section id="vLobby" class="hide stack spacer">
+    <h2 id="lobbyH">Esperando a tu rival</h2>
+    <div id="hostShare" class="box">
+      <p class="muted" style="margin:0;text-align:center">Tu amigo escanea este código con la cámara de su teléfono</p>
+      <div class="qr" id="qr"></div>
+      <p class="muted" style="margin:0;text-align:center">o entra a la trivia y escribe:</p>
+      <div class="bigcode" id="bigcode"></div>
+    </div>
+    <div class="players"><div class="pl" id="pl0"><span class="dot"></span><b></b></div><div class="pl wait" id="pl1"><span class="dot"></span><b>Esperando…</b></div></div>
+    <div class="spacer"></div>
+    <button class="pri wide" type="button" id="bStart" disabled>¡Empezar!</button>
+    <p class="muted hide" id="guestWait" style="text-align:center">Esperando a que <b id="hostName"></b> empiece…</p>
+    <div class="err" id="lobbyErr" role="alert"></div>
+  </section>
+
+  <!-- pregunta -->
+  <section id="vQ" class="hide">
+    <div class="score"><div class="s me" id="s0"><small></small><b>0</b></div><div class="n">VS</div><div class="s r" id="s1"><small></small><b>0</b></div></div>
+    <div id="qwrap"></div>
+  </section>
+
+  <!-- final -->
+  <section id="vEnd" class="hide stack spacer">
+    <div class="trophy" id="trophy">🏆</div>
+    <h2 id="endH" style="text-align:center"></h2>
+    <div class="final" id="finalBox"></div>
+    <div class="spacer"></div>
+    <button class="pri wide" type="button" id="bAgain">🔁 Revancha</button>
+    <p class="muted hide" id="againWait" style="text-align:center">Esperando la revancha…</p>
+    <button class="sec wide" type="button" id="bExit">Salir</button>
+  </section>
+</main>
+<canvas id="conf"></canvas>
+
+<script src="peerjs.min.js"></script>
+<script src="../../club/lib/qrcode.js"></script>
+<script src="preguntas.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=new URLSearchParams(location.search);
+const TOTAL=10,DUR=15000,REVEAL=3200,GRACE=300,PREFIX='rolens-trivia-';
+const show=v=>['vHome','vLobby','vQ','vEnd'].forEach(x=>$(x).classList.toggle('hide',x!==v));
+try{$('name').value=localStorage.getItem('trivia-name')||''}catch(e){}
+$('back').onclick=()=>{closeNet();if(parent!==window)parent.postMessage({rolens:'close'},'*');else location.href='../'};
+function myName(){const n=$('name').value.trim()||'Jugador';try{localStorage.setItem('trivia-name',n)}catch(e){}return n}
+
+/* ---------- sonidos ---------- */
+let actx;function tone(f0,f1,d,v,type='sine',dl=0){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime+dl,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d*.8);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sGood=()=>{tone(784,786,.12,.15,'triangle');tone(1175,1177,.25,.15,'triangle',.1)},sBad=()=>{tone(220,150,.3,.18,'sawtooth')},sTick=()=>tone(1000,1000,.04,.06,'square'),
+  sDeal=()=>tone(400,700,.12,.06),sWin=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,f,.4,.14,'triangle',i*.12)),sJoin=()=>{tone(660,662,.1,.12);tone(990,992,.15,.12,'sine',.1)};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ---------- conexión entre los dos teléfonos ---------- */
+// Directa de teléfono a teléfono (PeerJS). Con ?net=bc se prueba en dos pestañas del mismo navegador.
+let peer=null,conn=null,bc=null,role=null,code=null,names=['',''];
+const useBC=P.get('net')==='bc';
+function send(m){try{if(useBC)bc.postMessage({from:role,m});else if(conn&&conn.open)conn.send(m)}catch(e){}}
+function netState(t){$('netState').textContent=t||''}
+function closeNet(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}try{bc&&bc.close()}catch(e){}conn=peer=bc=null}
+function onLost(){if(state==='end'||state==='home')return;netState('');alert('Se perdió la conexión con tu rival.');location.href=location.pathname}
+function hostOpen(){role='host';code=String(Math.floor(1000+Math.random()*9000));names=[myName(),''];
+  const joinUrl=location.origin+location.pathname+'?join='+code;
+  const q=qrcode(0,'M');q.addData(joinUrl);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:1,scalable:true});$('bigcode').textContent=code;
+  show('vLobby');renderLobby();state='lobby';
+  if(useBC){bc=new BroadcastChannel('trivia-'+code);bc.onmessage=e=>{if(e.data.from!=='host')onMsg(e.data.m)};netState('🟢 Lista');return}
+  netState('Conectando…');peer=new Peer(PREFIX+code,{debug:0});
+  peer.on('open',()=>netState('🟢 Lista'));
+  peer.on('error',e=>{if(e.type==='unavailable-id'){closeNet();hostOpen();return}$('lobbyErr').textContent='Problema de conexión: '+e.type+'. Revisa el internet.'});
+  peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}conn=c;
+    c.on('data',onMsg);c.on('close',onLost)})}
+function guestJoin(c){role='guest';code=c;names=['',myName()];$('homeErr').textContent='';
+  if(useBC){bc=new BroadcastChannel('trivia-'+code);bc.onmessage=e=>{if(e.data.from!=='guest')onMsg(e.data.m)};send({t:'hello',name:names[1]});waitHello();return}
+  netState('Conectando…');peer=new Peer({debug:0});
+  peer.on('open',()=>{conn=peer.connect(PREFIX+code,{reliable:true});
+    conn.on('open',()=>{netState('🟢 Conectado');send({t:'hello',name:names[1]})});conn.on('data',onMsg);conn.on('close',onLost)});
+  peer.on('error',e=>{netState('');$('homeErr').textContent=e.type==='peer-unavailable'?'No encontramos esa partida. Revisa el código.':'Problema de conexión: '+e.type;show('vHome')});
+  waitHello()}
+let helloT=null;function waitHello(){clearTimeout(helloT);helloT=setTimeout(()=>{if(state!=='lobby'&&role==='guest'&&!names[0]){$('homeErr').textContent='No encontramos esa partida. Revisa el código.';show('vHome');netState('')}},12000)}
+
+/* ---------- sala ---------- */
+let state='home';
+function renderLobby(){const me=role==='host'?0:1;
+  [0,1].forEach(i=>{const el=$('pl'+i),n=names[i];el.classList.toggle('wait',!n);el.querySelector('b').textContent=n?(n+(i===me?' (tú)':'')):'Esperando…'});
+  $('hostShare').classList.toggle('hide',role!=='host'||!!names[1]);$('bStart').classList.toggle('hide',role!=='host');$('bStart').disabled=!names[1];
+  $('guestWait').classList.toggle('hide',role!=='guest');$('hostName').textContent=names[0];$('lobbyH').textContent=names[0]&&names[1]?'¡Listos para jugar!':'Esperando a tu rival'}
+$('bHost').onclick=()=>{if(!$('name').value.trim()){$('name').focus();$('homeErr').textContent='Escribe tu nombre.';return}hostOpen()};
+$('bJoinShow').onclick=()=>{$('joinBox').classList.toggle('hide');setTimeout(()=>$('code').focus(),50)};
+$('bJoin').onclick=()=>{const c=$('code').value.replace(/\D/g,'');if(!$('name').value.trim()){$('name').focus();$('homeErr').textContent='Escribe tu nombre.';return}
+  if(c.length!==4){$('homeErr').textContent='El código tiene 4 números.';return}show('vLobby');state='lobby';guestJoin(c);renderLobby()};
+// si llegó escaneando el QR
+if(P.get('join')){$('joinBox').classList.remove('hide');$('code').value=P.get('join').slice(0,4);$('bHost').classList.add('hide');$('bJoinShow').classList.add('hide');
+  $('bJoin').textContent='Entrar a la partida';setTimeout(()=>$('name').focus(),100)}
+
+/* ---------- reglas (las lleva el teléfono que creó la partida) ---------- */
+let G=null;   // estado del juego en el anfitrión
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function pickQuestions(){
+  // que salgan temas variados: una por tema y luego al azar
+  const byCat={};TRIVIA.forEach((q,i)=>(byCat[q.c]=byCat[q.c]||[]).push(i));
+  const first=shuffle(Object.values(byCat).map(l=>shuffle(l)[0]));const rest=shuffle(TRIVIA.map((q,i)=>i).filter(i=>!first.includes(i)));
+  return shuffle(first.concat(rest).slice(0,TOTAL))}
+function hostStart(){G={order:pickQuestions(),i:-1,scores:[0,0],cur:null};send({t:'start'});nextQ()}
+function nextQ(){G.i++;if(G.i>=TOTAL){const fin={t:'final',scores:G.scores,names};send(fin);onMsg(fin,true);return}
+  const src=TRIVIA[G.order[G.i]],perm=shuffle([0,1,2,3]);
+  const q={c:src.c,q:src.q,a:perm.map(k=>src.a[k]),img:src.img?perm.map(k=>src.img[k]):null};
+  G.cur={correct:perm.indexOf(0),ans:{},done:false,grace:null,timer:setTimeout(()=>resolveQ(),DUR+600)};
+  const m={t:'q',n:G.i+1,total:TOTAL,q,dur:DUR,scores:G.scores};send(m);onMsg(m,true)}
+function hostAnswer(p,choice,ms){const c=G&&G.cur;if(!c||c.done||c.ans[p])return;c.ans[p]={choice,ms};
+  const ok=choice===c.correct;
+  if(ok){if(!c.grace)c.grace=setTimeout(resolveQ,GRACE)}
+  else{const m={t:'miss',p};send(m);onMsg(m,true);if(c.ans[0]&&c.ans[1]&&!c.grace)resolveQ()}}
+function resolveQ(){const c=G.cur;if(c.done)return;c.done=true;clearTimeout(c.timer);clearTimeout(c.grace);
+  const good=[0,1].filter(p=>c.ans[p]&&c.ans[p].choice===c.correct).sort((a,b)=>c.ans[a].ms-c.ans[b].ms);const w=good.length?good[0]:-1;if(w>=0)G.scores[w]++;
+  const m={t:'res',correct:c.correct,winner:w,scores:G.scores,ans:[c.ans[0]?.choice??null,c.ans[1]?.choice??null]};send(m);onMsg(m,true);setTimeout(nextQ,REVEAL)}
+$('bStart').onclick=()=>{if(role==='host'&&names[1])hostStart()};
+$('bAgain').onclick=()=>{if(role==='host'){$('bAgain').classList.add('hide');hostStart()}};
+$('bExit').onclick=()=>{closeNet();location.href=location.pathname};
+
+/* ---------- mensajes ---------- */
+let cur=null;
+function onMsg(m,local){
+  if(m.t==='hello'&&role==='host'){names[1]=String(m.name||'Rival').slice(0,16);sJoin();buzz(40);renderLobby();send({t:'lobby',names})}
+  else if(m.t==='lobby'){names=m.names;clearTimeout(helloT);sJoin();renderLobby()}
+  else if(m.t==='full'){$('homeErr').textContent='Esa partida ya tiene dos jugadores.';show('vHome')}
+  else if(m.t==='start'){}
+  else if(m.t==='ans'&&role==='host')hostAnswer(1,m.choice,m.ms);
+  else if(m.t==='q')renderQ(m);
+  else if(m.t==='miss')onMiss(m.p);
+  else if(m.t==='res')onRes(m);
+  else if(m.t==='final')onFinal(m)}
+
+/* ---------- pantalla de la pregunta ---------- */
+let tickT=null;
+function me(){return role==='host'?0:1}
+function setScores(sc){[0,1].forEach(i=>{const el=$('s'+i);el.querySelector('small').textContent=names[i]+(i===me()?' (tú)':'');el.querySelector('b').textContent=sc[i];el.classList.toggle('me',i===me())})}
+function renderQ(m){state='q';show('vQ');setScores(m.scores);const q=m.q,cat=TRIVIA_CATS[q.c]||{n:'',e:'❓'},photo=!!q.img;
+  cur={n:m.n,t0:performance.now(),answered:false,locked:false,choice:null};
+  $('qwrap').innerHTML=`<div class="qcard"><span class="chip">${cat.e} ${esc(cat.n)}</span><span class="qn">${m.n} / ${m.total}</span><p>${esc(q.q)}</p><div class="timer"><i id="tbar"></i></div></div>
+    <div class="opts${photo?' photo':''}" id="opts">${q.a.map((a,i)=>`<button class="opt" type="button" data-i="${i}">${photo?`<div class="ph">${cat.e}<img alt="" src="fotos/${esc(q.img[i])}.webp" onerror="this.remove()"></div>`:''}<span class="k">${'ABCD'[i]}</span><span class="lab">${esc(a)}</span></button>`).join('')}</div>
+    <div id="banner"></div>`;
+  document.querySelectorAll('#opts .opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i,b));
+  const bar=$('tbar');bar.style.transition='none';bar.style.transform='scaleX(1)';requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition=`transform ${m.dur}ms linear`;bar.style.transform='scaleX(0)'}));
+  sDeal();clearInterval(tickT);tickT=setInterval(()=>{const left=m.dur-(performance.now()-cur.t0);if(left<5200&&left>0)sTick();if(left<=0)clearInterval(tickT)},1000)}
+function answer(i,btn){if(!cur||cur.answered||cur.locked)return;cur.answered=true;cur.choice=i;btn.classList.add('mine');buzz(20);
+  const ms=Math.round(performance.now()-cur.t0);document.querySelectorAll('#opts .opt').forEach(b=>{if(b!==btn)b.disabled=true});
+  if(role==='host')hostAnswer(0,i,ms);else send({t:'ans',choice:i,ms})}
+function onMiss(p){if(!cur)return;
+  if(p===me()){sBad();buzz([60,40,60]);document.querySelector(`#opts .opt[data-i="${cur.choice}"]`)?.classList.add('bad');
+    $('banner').innerHTML=`<div class="banner lose">❌ ¡Fallaste!<small>Ahora ${esc(names[1-me()])} puede contestar con calma…</small></div>`}
+  else $('banner').innerHTML=`<div class="banner info">😬 ${esc(names[p])} falló<small>¡Aprovecha! Todavía puedes ganar el punto.</small></div>`}
+function onRes(m){clearInterval(tickT);if(!cur)return;cur.locked=true;const bar=$('tbar');if(bar){const s=getComputedStyle(bar).transform;bar.style.transition='none';bar.style.transform=s}
+  document.querySelectorAll('#opts .opt').forEach(b=>{const i=+b.dataset.i;b.disabled=true;if(i===m.correct)b.classList.add('good');else if(i===m.ans[me()])b.classList.add('bad');else b.classList.add('dim')});
+  setScores(m.scores);const ans=esc(document.querySelector(`#opts .opt[data-i="${m.correct}"] .lab`)?.textContent);
+  let h;if(m.winner===me()){h=`<div class="banner win">🎉 ¡Ganaste el punto! +1<small>${ans}</small></div>`;sGood();buzz(60)}
+  else if(m.winner>=0){h=`<div class="banner lose">⚡ ¡Te ganó ${esc(names[m.winner])}!<small>La respuesta era: ${ans}</small></div>`;if(m.ans[me()]===null)sBad()}
+  else h=`<div class="banner info">⏱️ Nadie acertó<small>La respuesta era: ${ans}</small></div>`;
+  $('banner').innerHTML=h}
+function onFinal(m){state='end';show('vEnd');const s=m.scores,w=s[0]===s[1]?-1:s[0]>s[1]?0:1;
+  $('endH').textContent=w<0?'🤝 ¡Empate!':w===me()?'¡Ganaste! 🎉':`¡Ganó ${names[w]}!`;$('trophy').textContent=w<0?'🤝':w===me()?'🏆':'🥈';
+  $('finalBox').innerHTML=[0,1].map(i=>`<div class="${i===w?'w':''}">${esc(names[i])}${i===me()?' (tú)':''}<b>${s[i]}</b></div>`).join('');
+  $('bAgain').classList.toggle('hide',role!=='host');$('againWait').classList.toggle('hide',role==='host');if(w===me()||w<0){sWin();confetti()}}
+
+/* ---------- confeti con los colores de la bandera ---------- */
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cv=$('conf'),cx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#f9d616','#0b3b9c','#cf142b','#ffffff','#ffc93c'];const ps=Array.from({length:170},()=>({x:innerWidth/2+(Math.random()-.5)*120,y:innerHeight*.3,vx:(Math.random()-.5)*13,vy:-Math.random()*14-4,r:Math.random()*7+3,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  let f=0;(function st(){cx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.va;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()});if(++f<190)requestAnimationFrame(st);else cx.clearRect(0,0,cv.width,cv.height)})()}
+window.__test={get state(){return state},get role(){return role},get G(){return G},get cur(){return cur}};
+</script>
+</body>
+</html>

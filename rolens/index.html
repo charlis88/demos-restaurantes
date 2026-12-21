@@ -143,7 +143,7 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
   <div class="hub" id="hub">
     <a class="tile club" id="tClub" href="../club/tarjeta/?n=rolens"><span class="fl"><i style="background:#f9d616"></i><i style="background:#0b3b9c"></i><i style="background:#cf142b"></i></span>
       <span class="ic">🎟️</span><b id="hClubT">Club Rolen's</b><small id="hClubS">8 compras = 1 hamburguesa gratis</small><span id="hStars"></span></a>
-    <button class="tile game" type="button" id="tGame"><span class="ic">🌳</span><b id="hGameT">Sacude el Araguaney</b><small id="hGameS">Juego en tu mesa · 1 o 2 jugadores</small></button>
+    <button class="tile game" type="button" id="tGame"><span class="ic">🧠</span><b id="hGameT">Trivia venezolana</b><small id="hGameS">Reta a un amigo · cada uno con su teléfono</small></button>
     <button class="tile" type="button" id="tMenu"><span class="ic">🍔</span><b id="hMenuT">Menú</b><small id="hMenuS">Fotos y en tu mesa</small></button>
     <button class="tile wa" type="button" id="tOrder"><span class="ic">💬</span><b id="hOrdT">Pedir</b><small id="hOrdS">Por WhatsApp</small><span class="badge" id="hBadge" hidden>0</span></button>
     <a class="tile" id="tReview" target="_blank" rel="noopener"><span class="ic">⭐</span><b id="hRevT">Tu reseña</b><small id="hRevS">Cuéntanos en Google</small></a>
@@ -195,13 +195,13 @@ const DISHES=[
 const TXT={
  es:{tSub:'Sabor venezolano en Orlando',hT:'Desliza hacia arriba',wT:'Bienvenido a nuestra cocina',wS:'Sigue bajando para ver el menú',mT:'Nuestro menú',mS:'Ponlo en tu mesa con la cámara y mira sus ingredientes por capa.',photo:'Foto',d3:'3D',ar:'📷 Verlo en mi mesa y sus ingredientes',drag:'Gíralo con el dedo',cal:'calorías aprox.',lleva:'Lleva',
    foot:'<b>Prototipo.</b> Precios y calorías de ejemplo.',noAR:'Para verlo en tu mesa, abre la página en el teléfono.',
-   hClubT:"Club Rolen's",hClubS:'8 compras = 1 hamburguesa gratis',hMenuT:'Menú',hMenuS:'Fotos y en tu mesa',hOrdT:'Pedir',hOrdS:'Por WhatsApp',hRevT:'Tu reseña',hRevS:'Cuéntanos en Google',hSocT:'Síguenos',hGameT:'Sacude el Araguaney',hGameS:'Juego en tu mesa · 1 o 2 jugadores',
+   hClubT:"Club Rolen's",hClubS:'8 compras = 1 hamburguesa gratis',hMenuT:'Menú',hMenuS:'Fotos y en tu mesa',hOrdT:'Pedir',hOrdS:'Por WhatsApp',hRevT:'Tu reseña',hRevS:'Cuéntanos en Google',hSocT:'Síguenos',hGameT:'Trivia venezolana',hGameS:'Reta a un amigo · cada uno con su teléfono',
    add:'＋ Agregar al pedido',ing:'🔍 Ingredientes por capa',hand:'✋ Tócala con tu mano',cbT:'💬 Ver pedido',oH:'Tu pedido',oTotT:'Total',oNameL:'Tu nombre',oWhereL:'¿Cómo lo quieres?',oHere:'Comer aquí',oTogo:'Para llevar',oNoteL:'Nota (opcional)',oSend:'Enviar por WhatsApp',oClose:'Seguir viendo el menú',
    empty:'Todavía no agregaste nada. Toca "Agregar al pedido" en los platos del menú.',sH:'Síguenos',sClose:'Cerrar',ig:'Fotos, videos y novedades',
    msgHi:"Hola Rolen's 👋 Quiero hacer este pedido:",msgName:'Nombre',msgHow:'Para',msgNote:'Nota',demoWa:'Demo: WhatsApp te pedirá a quién enviarlo. Con el número del negocio irá directo.'},
  en:{tSub:'Venezuelan flavor in Orlando',hT:'Swipe up',wT:'Welcome to our kitchen',wS:'Keep scrolling to see the menu',mT:'Our menu',mS:'Put it on your table with the camera and see its ingredients layer by layer.',photo:'Photo',d3:'3D',ar:'📷 See it on my table + ingredients',drag:'Drag to spin',cal:'approx. calories',lleva:'Includes',
    foot:'<b>Prototype.</b> Sample prices and calories.',noAR:'Open this page on your phone to see it on your table.',
-   hClubT:"Rolen's Club",hClubS:'8 purchases = 1 free burger',hMenuT:'Menu',hMenuS:'Photos and on your table',hOrdT:'Order',hOrdS:'On WhatsApp',hRevT:'Review us',hRevS:'Tell us on Google',hSocT:'Follow us',hGameT:'Shake the Araguaney',hGameS:'Table game · 1 or 2 players',
+   hClubT:"Rolen's Club",hClubS:'8 purchases = 1 free burger',hMenuT:'Menu',hMenuS:'Photos and on your table',hOrdT:'Order',hOrdS:'On WhatsApp',hRevT:'Review us',hRevS:'Tell us on Google',hSocT:'Follow us',hGameT:'Venezuelan trivia',hGameS:'Challenge a friend · one phone each',
    add:'＋ Add to order',ing:'🔍 Ingredients by layer',hand:'✋ Touch it with your hand',cbT:'💬 View order',oH:'Your order',oTotT:'Total',oNameL:'Your name',oWhereL:'How do you want it?',oHere:'Eat here',oTogo:'To go',oNoteL:'Note (optional)',oSend:'Send on WhatsApp',oClose:'Keep browsing the menu',
    empty:'Nothing added yet. Tap "Add to order" on the menu dishes.',sH:'Follow us',sClose:'Close',ig:'Photos, videos and news',
    msgHi:"Hi Rolen's 👋 I'd like to order:",msgName:'Name',msgHow:'For',msgNote:'Note',demoWa:'Demo: WhatsApp will ask who to send it to. With the business number it goes straight there.'}};
@@ -239,7 +239,7 @@ $('tReview').href=BIZ.review;$('tClub').href=BIZ.club;
 $('hStars').outerHTML=(()=>{let s='<svg viewBox="0 0 120 60" aria-hidden="true">';for(let i=0;i<8;i++){const a=(160-i*20)*Math.PI/180,x=60+50*Math.cos(a),y=62-50*Math.sin(a);let d='';
   for(let k=0;k<10;k++){const b=-Math.PI/2+k*Math.PI/5,r=k%2?3.2:7.5;d+=(k?'L':'M')+(x+r*Math.cos(b)).toFixed(1)+' '+(y+r*Math.sin(b)).toFixed(1)}
   s+=`<path d="${d}Z" fill="${i<3?'#ffc93c':'none'}" stroke="${i<3?'#fff3b0':'#ffffff66'}" stroke-width="1.2"/>`}return s+'</svg>'})();
-$('tGame').onclick=()=>openViewer(`juego/?l=${L}`);
+$('tGame').onclick=()=>openViewer('trivia/');
 $('tMenu').onclick=()=>$('list').scrollIntoView({behavior:'smooth'});
 $('tOrder').onclick=()=>openOrder();
 $('tSocial').onclick=()=>{$('socL').innerHTML=`<a href="https://instagram.com/${BIZ.instagram}" target="_blank" rel="noopener"><span class="ic">📸</span><span>Instagram<small>@${BIZ.instagram} · ${TXT[L].ig}</small></span></a>
