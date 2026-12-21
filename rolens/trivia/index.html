@@ -104,6 +104,7 @@ canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:50}
     <div class="spacer"></div>
     <button class="pri wide" type="button" id="bHost">🎲 Crear partida</button>
     <button class="sec wide" type="button" id="bJoinShow">🔗 Unirme con un código</button>
+    <button class="sec wide" type="button" id="bBot">🤖 Practicar solo contra la compu</button>
     <div id="joinBox" class="hide stack"><label for="code">Código de 4 números</label><input id="code" class="code" inputmode="numeric" maxlength="4" placeholder="0000"><button class="pri wide" type="button" id="bJoin">Entrar</button></div>
     <div class="err" id="homeErr" role="alert"></div>
   </section>
@@ -165,8 +166,8 @@ const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 /* ---------- conexión entre los dos teléfonos ---------- */
 // Directa de teléfono a teléfono (PeerJS). Con ?net=bc se prueba en dos pestañas del mismo navegador.
 let peer=null,conn=null,bc=null,role=null,code=null,names=['',''];
-const useBC=P.get('net')==='bc';
-function send(m){try{if(useBC)bc.postMessage({from:role,m});else if(conn&&conn.open)conn.send(m)}catch(e){}}
+const useBC=P.get('net')==='bc';let useBot=false;
+function send(m){if(useBot)return;try{if(useBC)bc.postMessage({from:role,m});else if(conn&&conn.open)conn.send(m)}catch(e){}}
 function netState(t){$('netState').textContent=t||''}
 function closeNet(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}try{bc&&bc.close()}catch(e){}conn=peer=bc=null}
 function onLost(){if(state==='end'||state==='home')return;netState('');alert('Se perdió la conexión con tu rival.');location.href=location.pathname}
@@ -196,6 +197,7 @@ function renderLobby(){const me=role==='host'?0:1;
   $('hostShare').classList.toggle('hide',role!=='host'||!!names[1]);$('bStart').classList.toggle('hide',role!=='host');$('bStart').disabled=!names[1];
   $('guestWait').classList.toggle('hide',role!=='guest');$('hostName').textContent=names[0];$('lobbyH').textContent=names[0]&&names[1]?'¡Listos para jugar!':'Esperando a tu rival'}
 $('bHost').onclick=()=>{if(!$('name').value.trim()){$('name').focus();$('homeErr').textContent='Escribe tu nombre.';return}hostOpen()};
+$('bBot').onclick=()=>{useBot=true;role='host';names=[myName(),'La compu 🤖'];state='lobby';sJoin();hostStart()};
 $('bJoinShow').onclick=()=>{$('joinBox').classList.toggle('hide');setTimeout(()=>$('code').focus(),50)};
 $('bJoin').onclick=()=>{const c=$('code').value.replace(/\D/g,'');if(!$('name').value.trim()){$('name').focus();$('homeErr').textContent='Escribe tu nombre.';return}
   if(c.length!==4){$('homeErr').textContent='El código tiene 4 números.';return}show('vLobby');state='lobby';guestJoin(c);renderLobby()};
@@ -216,12 +218,14 @@ function nextQ(){G.i++;if(G.i>=TOTAL){const fin={t:'final',scores:G.scores,names
   const src=TRIVIA[G.order[G.i]],perm=shuffle([0,1,2,3]);
   const q={c:src.c,q:src.q,a:perm.map(k=>src.a[k]),img:src.img?perm.map(k=>src.img[k]):null};
   G.cur={correct:perm.indexOf(0),ans:{},done:false,grace:null,timer:setTimeout(()=>resolveQ(),DUR+600)};
-  const m={t:'q',n:G.i+1,total:TOTAL,q,dur:DUR,scores:G.scores};send(m);onMsg(m,true)}
+  const m={t:'q',n:G.i+1,total:TOTAL,q,dur:DUR,scores:G.scores};send(m);onMsg(m,true);
+  if(useBot){const c=G.cur,ms=3000+Math.random()*8500,right=Math.random()<.6;const ch=right?c.correct:[0,1,2,3].filter(k=>k!==c.correct)[Math.random()*3|0];
+    c.bot=setTimeout(()=>hostAnswer(1,ch,Math.round(ms)),ms)}}
 function hostAnswer(p,choice,ms){const c=G&&G.cur;if(!c||c.done||c.ans[p])return;c.ans[p]={choice,ms};
   const ok=choice===c.correct;
   if(ok){if(!c.grace)c.grace=setTimeout(resolveQ,GRACE)}
   else{const m={t:'miss',p};send(m);onMsg(m,true);if(c.ans[0]&&c.ans[1]&&!c.grace)resolveQ()}}
-function resolveQ(){const c=G.cur;if(c.done)return;c.done=true;clearTimeout(c.timer);clearTimeout(c.grace);
+function resolveQ(){const c=G.cur;if(c.done)return;c.done=true;clearTimeout(c.timer);clearTimeout(c.grace);clearTimeout(c.bot);
   const good=[0,1].filter(p=>c.ans[p]&&c.ans[p].choice===c.correct).sort((a,b)=>c.ans[a].ms-c.ans[b].ms);const w=good.length?good[0]:-1;if(w>=0)G.scores[w]++;
   const m={t:'res',correct:c.correct,winner:w,scores:G.scores,ans:[c.ans[0]?.choice??null,c.ans[1]?.choice??null]};send(m);onMsg(m,true);setTimeout(nextQ,REVEAL)}
 $('bStart').onclick=()=>{if(role==='host'&&names[1])hostStart()};
