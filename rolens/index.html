@@ -19,10 +19,15 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
 .stars{color:var(--yel);letter-spacing:6px;font-size:18px;text-shadow:0 2px 6px #000}
 
 /* ---- entrada con el dron ---- */
-#intro{position:relative;height:560vh}
+#intro{position:relative;height:740vh}
 #stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#120d14}
 #frames{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#fireLogo{position:absolute;left:0;right:0;top:20%;text-align:center;padding:0 16px;opacity:0;pointer-events:none;will-change:opacity,transform}
+#fireLogo .logo{font-size:clamp(64px,19vw,110px);filter:drop-shadow(0 0 18px #ff7a1a) drop-shadow(0 0 42px #ff3d00aa) drop-shadow(0 4px 0 #000a)}
+#fireLogo .stars{margin-top:6px}
+#fireLogo p{margin:8px 0 0;font:700 15px "DM Sans";color:#fff1d6;letter-spacing:.5px;text-shadow:0 2px 10px #000}
+#embers{position:absolute;inset:0;pointer-events:none}
 #shade{position:absolute;inset:0;background:linear-gradient(180deg,#0008 0%,#0000 30%,#0000 62%,#000c 100%);pointer-events:none}
 #title{position:absolute;left:0;right:0;top:max(60px,calc(env(safe-area-inset-top) + 40px));text-align:center;padding:0 16px;will-change:opacity,transform}
 #title p{margin:10px 0 0;font:500 15px/1.4 "DM Sans";color:#fff;text-shadow:0 2px 10px #000;letter-spacing:.5px}
@@ -39,7 +44,7 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
 /* ---- menú ---- */
 #menu{position:relative;margin-top:-28vh;padding:0 14px 40px;z-index:2}
 #menu::before{content:"";position:absolute;left:0;right:0;top:-60px;height:60px;background:linear-gradient(180deg,#0d0b1000,#0d0b10cc);pointer-events:none}
-#menuBg{position:fixed;inset:0;background:#0d0b10 url(img/mesa.webp) center bottom/cover;filter:brightness(.42) blur(2px);transform:scale(1.04);opacity:0;transition:opacity .6s;z-index:0;pointer-events:none}
+#menuBg{position:fixed;inset:0;background:#0d0b10 url(img/fuego.webp) center/cover;filter:brightness(.42) blur(2px);transform:scale(1.04);opacity:0;transition:opacity .6s;z-index:0;pointer-events:none}
 #menuBg.on{opacity:1}
 .mhead{position:sticky;top:0;z-index:5;margin:0 -14px 14px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#0d0b10f2 70%,#0d0b1000)}
 .mhead .logo{font-size:38px}
@@ -166,11 +171,9 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
     <canvas id="frames"></canvas>
     <div id="shade"></div>
     <div id="title"><div class="logo">Rolen's Burger</div><div class="stars">★★★★★</div><p id="tSub">Sabor venezolano en Orlando</p></div>
-    <div id="welcome"><b id="wT">Bienvenido a nuestra cocina</b><span id="wS">Toca un plato o sigue bajando para ver el menú</span></div>
-    <button class="hot" type="button" data-d="cachapa" data-x=".735" data-y=".548"><span id="hotL">👆 Toca la cachapa</span></button>
-    <button class="hot sm" type="button" data-d="burger" data-x=".2" data-y=".555"></button>
-    <button class="hot sm" type="button" data-d="tequenos" data-x=".27" data-y=".735"></button>
-    <button class="hot sm" type="button" data-d="reina" data-x=".755" data-y=".69"></button>
+    <canvas id="embers"></canvas>
+    <div id="fireLogo"><div class="logo">Rolen's Burger</div><div class="stars">★★★★★</div><p id="flS">Sabor venezolano en Orlando</p></div>
+    <div id="welcome"><b id="wT">Bienvenido a nuestra cocina</b><span id="wS">Sigue bajando…</span></div>
     <div id="loadbar"><i id="lb"></i></div>
     <div id="scrollHint"><i></i><span id="hT">Desliza hacia arriba</span></div>
   </div>
@@ -241,13 +244,13 @@ const DISHES=[
   en:{name:'Reina pepiada arepa',desc:'Grilled corn arepa stuffed with shredded chicken, avocado and mayo. A Venezuelan classic.',tags:['Corn arepa','Shredded chicken','Avocado','Mayo','Cilantro']}},
 ];
 const TXT={
- es:{tSub:'Sabor venezolano en Orlando',hT:'Desliza hacia arriba',wT:'Bienvenido a nuestra cocina',wS:'Toca un plato o sigue bajando para ver el menú',hotL:'👆 Toca la cachapa',dbackT:'Mesón',dar:'📷 Verla en mi mesa y sus capas',dadd:'＋ Agregar al pedido',dmenu:'Ver todo el menú',kcal:'calorías',mT:'Nuestro menú',mS:'Ponlo en tu mesa con la cámara y mira sus ingredientes por capa.',photo:'Foto',d3:'3D',ar:'📷 Verlo en mi mesa y sus ingredientes',drag:'Gíralo con el dedo',cal:'calorías aprox.',lleva:'Lleva',
+ es:{tSub:'Sabor venezolano en Orlando',hT:'Desliza hacia arriba',wT:'Bienvenido a nuestra cocina',wS:'Sigue bajando…',flS:'Sabor venezolano en Orlando',dbackT:'Mesón',dar:'📷 Verla en mi mesa y sus capas',dadd:'＋ Agregar al pedido',dmenu:'Ver todo el menú',kcal:'calorías',mT:'Nuestro menú',mS:'Ponlo en tu mesa con la cámara y mira sus ingredientes por capa.',photo:'Foto',d3:'3D',ar:'📷 Verlo en mi mesa y sus ingredientes',drag:'Gíralo con el dedo',cal:'calorías aprox.',lleva:'Lleva',
    foot:'<b>Prototipo.</b> Precios y calorías de ejemplo.',noAR:'Para verlo en tu mesa, abre la página en el teléfono.',
    hClubT:"Club Rolen's",hClubS:'8 compras = 1 hamburguesa gratis',hMenuT:'Menú',hMenuS:'Fotos y en tu mesa',hOrdT:'Pedir',hOrdS:'Por WhatsApp',hRevT:'Tu reseña',hRevS:'Cuéntanos en Google',hSocT:'Síguenos',hGameT:'Trivia venezolana',hGameS:'Reta a un amigo · cada uno con su teléfono',
    add:'＋ Agregar al pedido',ing:'🔍 Ingredientes por capa',hand:'✋ Tócala con tu mano',cbT:'💬 Ver pedido',oH:'Tu pedido',oTotT:'Total',oNameL:'Tu nombre',oWhereL:'¿Cómo lo quieres?',oHere:'Comer aquí',oTogo:'Para llevar',oNoteL:'Nota (opcional)',oSend:'Enviar por WhatsApp',oClose:'Seguir viendo el menú',
    empty:'Todavía no agregaste nada. Toca "Agregar al pedido" en los platos del menú.',sH:'Síguenos',sClose:'Cerrar',ig:'Fotos, videos y novedades',
    msgHi:"Hola Rolen's 👋 Quiero hacer este pedido:",msgName:'Nombre',msgHow:'Para',msgNote:'Nota',demoWa:'Demo: WhatsApp te pedirá a quién enviarlo. Con el número del negocio irá directo.'},
- en:{tSub:'Venezuelan flavor in Orlando',hT:'Swipe up',wT:'Welcome to our kitchen',wS:'Tap a dish or keep scrolling for the menu',hotL:'👆 Tap the cachapa',dbackT:'Counter',dar:'📷 See it on my table + layers',dadd:'＋ Add to order',dmenu:'See full menu',kcal:'calories',mT:'Our menu',mS:'Put it on your table with the camera and see its ingredients layer by layer.',photo:'Photo',d3:'3D',ar:'📷 See it on my table + ingredients',drag:'Drag to spin',cal:'approx. calories',lleva:'Includes',
+ en:{tSub:'Venezuelan flavor in Orlando',hT:'Swipe up',wT:'Welcome to our kitchen',wS:'Keep scrolling…',flS:'Venezuelan flavor in Orlando',dbackT:'Counter',dar:'📷 See it on my table + layers',dadd:'＋ Add to order',dmenu:'See full menu',kcal:'calories',mT:'Our menu',mS:'Put it on your table with the camera and see its ingredients layer by layer.',photo:'Photo',d3:'3D',ar:'📷 See it on my table + ingredients',drag:'Drag to spin',cal:'approx. calories',lleva:'Includes',
    foot:'<b>Prototype.</b> Sample prices and calories.',noAR:'Open this page on your phone to see it on your table.',
    hClubT:"Rolen's Club",hClubS:'8 purchases = 1 free burger',hMenuT:'Menu',hMenuS:'Photos and on your table',hOrdT:'Order',hOrdS:'On WhatsApp',hRevT:'Review us',hRevS:'Tell us on Google',hSocT:'Follow us',hGameT:'Venezuelan trivia',hGameS:'Challenge a friend · one phone each',
    add:'＋ Add to order',ing:'🔍 Ingredients by layer',hand:'✋ Touch it with your hand',cbT:'💬 View order',oH:'Your order',oTotT:'Total',oNameL:'Your name',oWhereL:'How do you want it?',oHere:'Eat here',oTogo:'To go',oNoteL:'Note (optional)',oSend:'Send on WhatsApp',oClose:'Keep browsing the menu',
@@ -268,7 +271,7 @@ DISHES.forEach(d=>{const c=document.createElement('article');c.className='dish';
   list.appendChild(c);
   c.querySelector('.arbtn').onclick=()=>openViewer(`capas/?p=${d.id}&l=${L}`);
 });
-function applyLang(){const t=TXT[L];document.documentElement.lang=L;['tSub','hT','wT','wS','hotL','dbackT','mT','mS','hClubT','hClubS','hMenuT','hMenuS','hOrdT','hOrdS','hRevT','hRevS','hSocT','hGameT','hGameS','oH','oTotT','oNameL','oWhereL','oHere','oTogo','oNoteL','oSend','oClose','sH','sClose'].forEach(k=>$(k).textContent=t[k]);$('foot').innerHTML=t.foot;
+function applyLang(){const t=TXT[L];document.documentElement.lang=L;['tSub','hT','wT','wS','dbackT','flS','mT','mS','hClubT','hClubS','hMenuT','hMenuS','hOrdT','hOrdS','hRevT','hRevS','hSocT','hGameT','hGameS','oH','oTotT','oNameL','oWhereL','oHere','oTogo','oNoteL','oSend','oClose','sH','sClose'].forEach(k=>$(k).textContent=t[k]);$('foot').innerHTML=t.foot;
   document.querySelectorAll('.add .plus').forEach(b=>b.textContent=t.add);renderCart();
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
   DISHES.forEach(d=>{const c=$('d-'+d.id),x=d[L];c.querySelector('.name').textContent=x.name;c.querySelector('.desc').textContent=x.desc;
@@ -332,52 +335,41 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll('.dish').forEach(d=>io.observe(d));
 
 /* ---------- entrada: el dron baja al ritmo del dedo ---------- */
-const N=121,frames=new Array(N),cv=$('frames'),cx=cv.getContext('2d');let loadedN=0,cur=0,target=0,drawn=-1;
-for(let i=0;i<N;i++){const im=new Image();im.decoding='async';im.onload=()=>{loadedN++;$('lb').style.width=(loadedN/N*100)+'%';if(loadedN===N)$('loadbar').style.opacity=0;if(i===0)draw(0)};im.src=`intro/f${String(i+1).padStart(3,'0')}.webp`;frames[i]=im}
-function fit(){const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;drawn=-1}
+const N=121,G=86,frames=new Array(N),gfr=new Array(G),cv=$('frames'),cx=cv.getContext('2d');let loadedN=0,cur=0,drawnKey='';
+const TOT=N+G;
+function loadOne(arr,i,name){const im=new Image();im.decoding='async';im.onload=()=>{loadedN++;$('lb').style.width=(loadedN/TOT*100)+'%';if(loadedN===TOT)$('loadbar').style.opacity=0;if(arr===frames&&i===0)paint(0)};im.src=name;arr[i]=im}
+for(let i=0;i<N;i++)loadOne(frames,i,`intro/f${String(i+1).padStart(3,'0')}.webp`);
+for(let i=0;i<G;i++)loadOne(gfr,i,`intro/g${String(i+1).padStart(3,'0')}.webp`);
+function fit(){const d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;drawnKey='';ec.width=innerWidth*d;ec.height=innerHeight*d}
+const em=$('embers'),ec=em.getContext('2d');
 addEventListener('resize',fit);fit();
-function nearest(i){for(let k=0;k<N;k++){const a=frames[i-k],b=frames[i+k];if(a&&a.complete&&a.naturalWidth)return a;if(b&&b.complete&&b.naturalWidth)return b}return null}
-function draw(i){const im=nearest(i);if(!im)return;const W=cv.width,H=cv.height,s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
-  cx.drawImage(im,(W-w)/2,(H-h)/2,w,h);$('poster').style.opacity=0}
+function nearest(arr,i){i=Math.max(0,Math.min(arr.length-1,i));for(let k=0;k<arr.length;k++){const a=arr[i-k],b=arr[i+k];if(a&&a.complete&&a.naturalWidth)return a;if(b&&b.complete&&b.naturalWidth)return b}return null}
+function cover(im,alpha){const W=cv.width,H=cv.height,s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;cx.globalAlpha=alpha;cx.drawImage(im,(W-w)/2,(H-h)/2,w,h);cx.globalAlpha=1}
+// tramos del recorrido: el dron baja (0–.58), fundido a la plancha (.58–.64), la carne y el fuego (.64–1)
+const A=.58,B=.64;
+function paint(p){let key;
+  if(p<A){const fi=Math.round(p/A*(N-1));key='d'+fi;if(key===drawnKey)return;const im=nearest(frames,fi);if(!im)return;cover(im,1)}
+  else if(p<B){const t=(p-A)/(B-A),q=Math.round(t*20);key='x'+q;if(key===drawnKey)return;const a=nearest(frames,N-1),b=nearest(gfr,0);if(!a)return;cover(a,1);if(b)cover(b,q/20)}
+  else{const fi=Math.round((p-B)/(1-B)*(G-1));key='g'+fi;if(key===drawnKey)return;const im=nearest(gfr,fi);if(!im)return;cover(im,1)}
+  drawnKey=key;$('poster').style.opacity=0}
 function progress(){const r=$('intro').getBoundingClientRect(),tot=r.height-innerHeight;return Math.min(1,Math.max(0,-r.top/tot))}
-function tick(){const p=progress();target=p*(N-1);cur+=(target-cur)*.18;const fi=Math.round(cur);if(fi!==drawn){draw(fi);drawn=fi}
-  // títulos que entran y salen suavemente
+// chispas que suben con el fuego
+const sparks=[];function emberStep(k){const W=ec.width,H=ec.height;ec.clearRect(0,0,W,H);if(k<=0){sparks.length=0;return}
+  if(sparks.length<Math.floor(70*k))sparks.push({x:W*(.25+Math.random()*.5),y:H*(.62+Math.random()*.15),vy:-(1.5+Math.random()*3.5)*(W/400),vx:(Math.random()-.5)*W/400,r:(1+Math.random()*2.4)*(W/400),l:1});
+  ec.globalCompositeOperation='lighter';for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.x+=s.vx+Math.sin(s.y/40)*.6;s.y+=s.vy;s.l-=.012;if(s.l<=0||s.y<0){sparks.splice(i,1);continue}
+    const g=ec.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*3);g.addColorStop(0,`rgba(255,220,120,${s.l})`);g.addColorStop(.4,`rgba(255,120,20,${s.l*.7})`);g.addColorStop(1,'rgba(255,60,0,0)');ec.fillStyle=g;ec.beginPath();ec.arc(s.x,s.y,s.r*3,0,7);ec.fill()}
+  ec.globalCompositeOperation='source-over'}
+const cl=(v,a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a)));
+function tick(){const p=progress();cur+=(p-cur)*.16;paint(cur);
   const t1=Math.max(0,1-p*4.5);$('title').style.opacity=t1;$('title').style.transform=`translateY(${-p*120}px) scale(${1+p*.3})`;
   $('scrollHint').style.opacity=p>.03?0:1;
-  const w=Math.min(1,Math.max(0,(p-.8)/.1))*(1-Math.min(1,Math.max(0,(p-.96)/.04)));$('welcome').style.opacity=w;$('welcome').style.transform=`translateY(${(1-w)*20}px)`;
+  const w=cl(p,.44,.5)*(1-cl(p,.55,.6));$('welcome').style.opacity=w;$('welcome').style.transform=`translateY(${(1-w)*20}px)`;
+  // cuando sube la llamarada, el logo nace del fuego
+  const lg=cl(cur,.8,.9),fl=lg>0?(.92+.08*Math.sin(performance.now()/90)*Math.sin(performance.now()/37)):1;
+  $('fireLogo').style.opacity=lg*fl;$('fireLogo').style.transform=`translateY(${(1-lg)*60}px) scale(${.7+lg*.3})`;
+  emberStep(cl(cur,.72,.82));
   $('menuBg').classList.toggle('on',p>.995);
-  // en el mesón aparecen los puntos para tocar cada plato
-  const showHot=p>.88&&p<.985&&!$('dshow').classList.contains('on');
-  document.querySelectorAll('.hot').forEach(h=>{h.classList.toggle('on',showHot);if(showHot){const q=toScreen(+h.dataset.x,+h.dataset.y);h.style.transform=`translate(${q.x}px,${q.y}px)`}});
   requestAnimationFrame(tick)}
-// punto de la imagen del mesón (0..1) → pantalla, igual que el recorte del video
-function toScreen(nx,ny){const iw=540,ih=960,s=Math.max(innerWidth/iw,innerHeight/ih),w=iw*s,h=ih*s;return {x:(innerWidth-w)/2+nx*w,y:(innerHeight-h)/2+ny*h}}
-/* ---------- tocar un plato del mesón ---------- */
-const CINE={cachapa:'video/cachapa.mp4'};
-let dCur=null;
-function openDish(id,h){const d=DISHES.find(x=>x.id===id),t=TXT[L];
-  if(!CINE[id]){$('d-'+id).scrollIntoView({behavior:'smooth',block:'center'});return}
-  dCur=id;const ds=$('dshow'),zi=$('dzimg'),v=$('dvid'),q=toScreen(+h.dataset.x,+h.dataset.y);
-  $('dname').textContent=d[L].name;$('dprice').textContent='$'+d.price.toFixed(2);$('dcal').textContent=d.cal+' '+t.kcal;$('ddesc').textContent=d[L].desc;
-  $('dtags').innerHTML=d[L].tags.map(x=>`<span>${x}</span>`).join('');$('dar').textContent=t.dar;$('dadd').textContent=t.dadd;$('dmenu').textContent=t.dmenu;
-  $('dcard').classList.remove('on');v.classList.remove('on');zi.style.transition='none';zi.style.opacity=1;zi.style.transformOrigin=`${q.x}px ${q.y}px`;zi.style.transform='scale(1)';
-  let started=false;ds.classList.add('on');document.body.style.overflow='hidden';v.src=CINE[id];v.load();
-  // desbloquea el sonido con el mismo toque
-  v.muted=false;v.play().then(()=>{if(!started){v.pause();v.currentTime=0}}).catch(()=>{});
-  // la cámara se acerca al plato y se funde con el video
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{zi.style.transition='';zi.style.transform='scale(1.12)'}));
-  const go=()=>{if(started||!ds.classList.contains('on'))return;started=true;v.currentTime=0;v.muted=false;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});v.classList.add('on');setTimeout(()=>{zi.style.opacity=0},800)};
-  setTimeout(()=>{if(v.readyState>=2)go();else v.addEventListener('canplay',go,{once:true})},420);
-  // la tarjeta sube cuando el video llega al final del giro
-  v.ontimeupdate=()=>{if(v.duration&&v.currentTime>v.duration-2.2)$('dcard').classList.add('on')};
-  v.onended=()=>$('dcard').classList.add('on')}
-function closeDish(){const ds=$('dshow'),v=$('dvid'),zi=$('dzimg');$('dcard').classList.remove('on');zi.style.opacity=1;v.classList.remove('on');
-  zi.style.transform='scale(1)';setTimeout(()=>{v.pause();ds.classList.remove('on');document.body.style.overflow=''},650)}
-document.querySelectorAll('.hot').forEach(h=>h.onclick=()=>openDish(h.dataset.d,h));
-$('dback').onclick=closeDish;
-$('dar').onclick=()=>{openViewer(`capas/?p=${dCur}&l=${L}`)};
-$('dadd').onclick=()=>{setQty(dCur,(cart[dCur]||0)+1);closeDish();setTimeout(openOrder,700)};
-$('dmenu').onclick=()=>{closeDish();setTimeout(()=>$('list').scrollIntoView({behavior:'smooth'}),700)};
 requestAnimationFrame(tick);
 </script>
 
