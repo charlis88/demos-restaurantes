@@ -23,8 +23,10 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
 #stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#120d14}
 #frames{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#title .limg{width:min(86vw,440px);height:auto;filter:drop-shadow(0 3px 4px #000c) drop-shadow(0 0 20px #0008)}
+.mhead .limg.sm{height:56px;width:auto;filter:drop-shadow(0 2px 3px #000a)}
 #fireLogo{position:absolute;left:0;right:0;top:20%;text-align:center;padding:0 16px;opacity:0;pointer-events:none;will-change:opacity,transform}
-#fireLogo .logo{font-size:clamp(64px,19vw,110px);filter:drop-shadow(0 0 18px #ff7a1a) drop-shadow(0 0 42px #ff3d00aa) drop-shadow(0 4px 0 #000a)}
+#fireLogo img{width:min(88vw,460px);height:auto;filter:drop-shadow(0 0 14px #ff7a1a) drop-shadow(0 0 36px #ff3d00aa) drop-shadow(0 4px 2px #000c)}
 #fireLogo .stars{margin-top:6px}
 #fireLogo p{margin:8px 0 0;font:700 15px "DM Sans";color:#fff1d6;letter-spacing:.5px;text-shadow:0 2px 10px #000}
 #embers{position:absolute;inset:0;pointer-events:none}
@@ -170,9 +172,9 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
     <img id="poster" src="img/aerial.webp" alt="Vista aérea del food truck Rolen's Burger en un parque de food trucks al atardecer">
     <canvas id="frames"></canvas>
     <div id="shade"></div>
-    <div id="title"><div class="logo">Rolen's Burger</div><div class="stars">★★★★★</div><p id="tSub">Sabor venezolano en Orlando</p></div>
+    <div id="title"><img class="limg" src="img/logo.webp" alt="Rolen's Burger"><p id="tSub">Sabor venezolano en Orlando</p></div>
     <canvas id="embers"></canvas>
-    <div id="fireLogo"><div class="logo">Rolen's Burger</div><div class="stars">★★★★★</div><p id="flS">Sabor venezolano en Orlando</p></div>
+    <div id="fireLogo"><img src="img/logo.webp" alt="Rolen's Burger"><p id="flS">Sabor venezolano en Orlando</p></div>
     <div id="welcome"><b id="wT">Bienvenido a nuestra cocina</b><span id="wS">Sigue bajando…</span></div>
     <div id="loadbar"><i id="lb"></i></div>
     <div id="scrollHint"><i></i><span id="hT">Desliza hacia arriba</span></div>
@@ -189,7 +191,7 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
     <div class="b2"><button class="ar" type="button" id="dar"></button><button class="add2" type="button" id="dadd"></button><button class="bk" type="button" id="dmenu"></button></div></div>
 </div>
 <main id="menu">
-  <div class="mhead"><div class="logo">Rolen's Burger</div>
+  <div class="mhead"><img class="limg sm" src="img/logo.webp" alt="Rolen's Burger">
     <div class="lang" role="group" aria-label="Idioma"><button type="button" data-l="es" aria-pressed="true">ES</button><button type="button" data-l="en" aria-pressed="false">EN</button></div></div>
   <div class="hub" id="hub">
     <a class="tile club" id="tClub" href="../club/tarjeta/?n=rolens"><span class="fl"><i style="background:#f9d616"></i><i style="background:#0b3b9c"></i><i style="background:#cf142b"></i></span>
