@@ -26,7 +26,11 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
 #title .limg{width:min(86vw,440px);height:auto;filter:drop-shadow(0 3px 4px #000c) drop-shadow(0 0 20px #0008)}
 .mhead .limg.sm{height:56px;width:auto;filter:drop-shadow(0 2px 3px #000a)}
 #fireLogo{position:absolute;left:0;right:0;top:20%;text-align:center;padding:0 16px;opacity:0;pointer-events:none;will-change:opacity,transform}
-#fireLogo img{width:min(88vw,460px);height:auto;filter:drop-shadow(0 0 14px #ff7a1a) drop-shadow(0 0 36px #ff3d00aa) drop-shadow(0 4px 2px #000c)}
+#fireLogo .lw{position:relative;display:inline-block;--r:0;filter:drop-shadow(0 0 14px #ff7a1a) drop-shadow(0 0 36px #ff3d00aa) drop-shadow(0 4px 2px #000c)}
+#fireLogo img{display:block;width:min(88vw,460px);height:auto;
+ -webkit-mask-image:linear-gradient(0deg,#000 calc(var(--r)*120% - 20%),#0000 calc(var(--r)*120%));mask-image:linear-gradient(0deg,#000 calc(var(--r)*120% - 20%),#0000 calc(var(--r)*120%))}
+#fireLogo .burn{position:absolute;left:-6%;right:-6%;height:34px;bottom:calc(var(--r)*120% - 26px);background:radial-gradient(ellipse at center,#fff6c8 0%,#ffb020 30%,#ff4a00 55%,#0000 72%);mix-blend-mode:screen;filter:blur(3px);opacity:calc((1 - var(--r))*1.4);pointer-events:none}
+#fireLogo .flash{position:absolute;inset:-10% 0;background:radial-gradient(ellipse at center,#fff3c0cc 0%,#ff9a2a66 35%,#0000 70%);mix-blend-mode:screen;opacity:0;pointer-events:none}
 #fireLogo .stars{margin-top:6px}
 #fireLogo p{margin:8px 0 0;font:700 15px "DM Sans";color:#fff1d6;letter-spacing:.5px;text-shadow:0 2px 10px #000}
 #embers{position:absolute;inset:0;pointer-events:none}
@@ -174,7 +178,7 @@ button:focus-visible,a.btn:focus-visible{outline:3px solid var(--yel);outline-of
     <div id="shade"></div>
     <div id="title"><img class="limg" src="img/logo.webp" alt="Rolen's Burger"><p id="tSub">Sabor venezolano en Orlando</p></div>
     <canvas id="embers"></canvas>
-    <div id="fireLogo"><img src="img/logo.webp" alt="Rolen's Burger"><p id="flS">Sabor venezolano en Orlando</p></div>
+    <div id="fireLogo"><div class="lw"><img src="img/logo.webp" alt="Rolen's Burger"><div class="burn"></div><div class="flash" id="flFlash"></div></div><p id="flS">Sabor venezolano en Orlando</p></div>
     <div id="welcome"><b id="wT">Bienvenido a nuestra cocina</b><span id="wS">Sigue bajando…</span></div>
     <div id="loadbar"><i id="lb"></i></div>
     <div id="scrollHint"><i></i><span id="hT">Desliza hacia arriba</span></div>
@@ -368,7 +372,13 @@ function tick(){const p=progress();cur+=(p-cur)*.16;paint(cur);
   const w=cl(p,.44,.5)*(1-cl(p,.55,.6));$('welcome').style.opacity=w;$('welcome').style.transform=`translateY(${(1-w)*20}px)`;
   // cuando sube la llamarada, el logo nace del fuego
   const lg=cl(cur,.8,.9),fl=lg>0?(.92+.08*Math.sin(performance.now()/90)*Math.sin(performance.now()/37)):1;
-  $('fireLogo').style.opacity=lg*fl;$('fireLogo').style.transform=`translateY(${(1-lg)*60}px) scale(${.7+lg*.3})`;
+  // el logo se "quema" de abajo hacia arriba con un borde de fuego, y al completarse da un destello
+  const rv=cl(cur,.78,.9),ap=cl(cur,.76,.8),done=cl(cur,.9,.93);
+  $('fireLogo').style.opacity=ap*fl;
+  $('fireLogo').querySelector('.lw').style.setProperty('--r',rv.toFixed(3));
+  $('fireLogo').style.transform=`translateY(${(1-rv)*30}px) scale(${1.12-rv*.12+Math.sin(done*Math.PI)*.05})`;
+  $('flFlash').style.opacity=Math.sin(done*Math.PI)*.9;
+  $('flS').style.opacity=cl(cur,.9,.95);
   emberStep(cl(cur,.72,.82));
   $('menuBg').classList.toggle('on',p>.995);
   requestAnimationFrame(tick)}
