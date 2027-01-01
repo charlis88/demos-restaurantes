@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi grabador NFC</title><meta name="robots" content="noindex"><meta name="theme-color" content="#f4f1ea">
+<style>
+:root{--bg:#f4f1ea;--ink:#1c1a17;--mut:#625c52;--line:#d9d2c4;--card:#fff;--go:#0b6b4f;--bad:#a32218}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:27px;line-height:1.15;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:18px;margin:28px 0 10px}
+p{margin:0 0 10px}.mut{color:var(--mut);font-size:15px}
+#warn{background:#fff3d6;border:1px solid #e0b64a;border-radius:12px;padding:14px;margin:14px 0}#warn[hidden]{display:none}
+.opt{display:flex;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:12px;margin-bottom:8px}
+.opt:has(input:checked){border-color:var(--go)}
+.opt label{flex:1;min-width:0;display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer}
+.opt input{width:22px;height:22px;flex:none;accent-color:var(--go)}
+.opt span{min-width:0}.opt b{display:block}.opt small{display:block;color:var(--mut);overflow-wrap:anywhere}
+button{font:600 17px system-ui,sans-serif;border:0;border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #1b62d1;outline-offset:2px}
+.del{background:none;color:var(--bad);font-size:15px}
+.big{width:100%;min-height:62px;font-size:20px;background:var(--go);color:#fff;margin-top:14px}
+.sec{width:100%;background:#fff;border:2px solid var(--ink);color:var(--ink);margin-top:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details label{display:block;font-weight:600;font-size:15px;margin:6px 0 4px}details input{width:100%;min-height:48px;font-size:17px;padding:0 12px;border:1px solid #8b8375;border-radius:10px;background:#fff;color:var(--ink)}
+details button{width:100%;background:var(--ink);color:#fff;margin:12px 0 14px}
+ol{padding-left:22px;margin:0}li{margin-bottom:8px}
+#dlg{position:fixed;inset:0;border:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:24px;background:var(--bg);color:var(--ink)}
+#dlg[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#dlg.ok{background:#0b6b4f;color:#fff}#dlg.bad{background:#fbe6e2}
+#ic{font-size:76px;line-height:1}#dt{font-size:28px;line-height:1.2;margin:16px 0 8px;font-weight:700;letter-spacing:-.02em}#dm{max-width:400px;overflow-wrap:anywhere}
+#dlg .row{width:100%;max-width:400px;margin-top:22px;display:grid;gap:10px}#dlg button{min-height:56px;background:#fff;color:var(--ink);border:2px solid var(--ink)}#dlg.ok button{border-color:#fff}
+#dlg.wait #ic{animation:b 1.3s ease-in-out infinite}@keyframes b{50%{transform:scale(1.12)}}@media(prefers-reduced-motion:reduce){#dlg.wait #ic{animation:none}}
+</style></head><body><main>
+<h1>Mi grabador NFC</h1><p class="mut">Elige el enlace, toca Grabar y acerca el sticker.</p>
+<div id="warn" role="alert" hidden></div>
+<h2 id="lh">1. ¿Qué debe abrir el sticker?</h2>
+<div id="list" role="radiogroup" aria-labelledby="lh"></div>
+<details id="det"><summary>Agregar otro enlace</summary><form id="f" novalidate>
+<label for="n">Nombre del negocio</label><input id="n" autocomplete="off" maxlength="40">
+<label for="u">Enlace</label><input id="u" type="url" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="https://">
+<p id="fe" role="alert" style="color:var(--bad);margin:8px 0 0"></p><button>Guardar enlace</button></form></details>
+<h2>2. Graba</h2>
+<button class="big" id="w">Grabar sticker</button>
+<button class="sec" id="r">Leer un sticker</button>
+<p class="mut" id="cnt" style="margin-top:12px"></p>
+<h2>Si no lo detecta</h2>
+<ol class="mut"><li>Activa el NFC: Ajustes → Conexiones → NFC.</li><li>Ponlo en el centro de atrás del teléfono, pegado, sin moverlo.</li><li>Quita la funda si es gruesa o tiene imán.</li><li>Lejos de mesas de metal.</li></ol>
+<p class="mut" style="margin-top:14px">Esta página nunca bloquea los stickers: siempre los puedes volver a grabar.</p>
+</main>
+<dialog id="dlg" aria-labelledby="dt" aria-describedby="dm"><div id="ic" aria-hidden="true"></div><div id="dt"></div><div id="dm"></div><div class="row"><button id="b1"></button><button id="b2"></button></div></dialog>
+<script>
+const $=i=>document.getElementById(i),K='nfc-enlaces';
+const BASE=[{n:"Muestra Rolen's Burger",u:'https://charlis88.github.io/demos-restaurantes/muestra/',fix:1}];
+let mine=[];try{mine=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
+let sel=BASE[0].u,done=0,ctl=null;
+const all=()=>BASE.concat(mine),save=()=>{try{localStorage.setItem(K,JSON.stringify(mine))}catch(e){}};
+function draw(){$('list').textContent='';all().forEach((x,i)=>{const d=document.createElement('div');d.className='opt';
+  const l=document.createElement('label'),r=document.createElement('input'),s=document.createElement('span'),b=document.createElement('b'),m=document.createElement('small');
+  r.type='radio';r.name='e';r.checked=x.u===sel;r.onchange=()=>sel=x.u;b.textContent=x.n;m.textContent=x.u;s.append(b,m);l.append(r,s);d.append(l);
+  if(!x.fix){const q=document.createElement('button');q.className='del';q.type='button';q.textContent='Quitar';q.setAttribute('aria-label','Quitar '+x.n);q.onclick=()=>{mine.splice(i-BASE.length,1);if(sel===x.u)sel=BASE[0].u;save();draw()};d.append(q)}
+  $('list').append(d)})}
+draw();
+$('f').onsubmit=e=>{e.preventDefault();let t=$('u').value.trim(),v;if(t&&!/^[a-z]+:/i.test(t))t='https://'+t;
+  try{v=new URL(t)}catch(_){}
+  if(!v||!/^https?:$/.test(v.protocol)||!v.hostname.includes('.')){$('fe').textContent='Ese enlace no está completo. Cópialo otra vez.';$('u').focus();return}
+  if(new TextEncoder().encode(v.href).length>450){$('fe').textContent='Ese enlace es demasiado largo para el sticker.';return}
+  $('fe').textContent='';if(!all().some(x=>x.u===v.href))mine.push({n:$('n').value.trim()||v.hostname,u:v.href});sel=v.href;save();draw();e.target.reset();$('det').open=false};
+const can='NDEFReader' in window;
+if(!can){const a=/Android/i.test(navigator.userAgent),w=$('warn');w.hidden=false;
+  w.textContent=a?'Aquí no se puede grabar. Copia la dirección de esta página y ábrela en la app de Chrome.':'Para grabar, abre esta página en Chrome en tu teléfono Android. En iPhone y en computadora no funciona.';$('w').disabled=$('r').disabled=true;$('w').style.opacity=$('r').style.opacity=.45}
+function show(c,ic,t,m,a,b){const d=$('dlg');d.className=c;$('ic').textContent=ic;$('dt').textContent=t;$('dm').textContent=m;
+  for(const[k,x]of[['b1',a],['b2',b]]){$(k).hidden=!x;$(k).style.display=x?'':'none';if(x){$(k).textContent=x[0];$(k).onclick=x[1]}}
+  if(!d.open)d.showModal()}
+function stop(){if(ctl){ctl.abort();ctl=null}}
+function close(){stop();$('dlg').close()}
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();close()});
+const why=e=>({NotAllowedError:'Chrome no tiene permiso para usar el NFC. Toca el candado junto a la dirección → Permisos → NFC → Permitir.',NotSupportedError:'El NFC está apagado, o este sticker no es compatible. Actívalo en Ajustes → Conexiones → NFC.',NotReadableError:'El teléfono no pudo usar el NFC. Apágalo y préndelo en Ajustes.',NetworkError:'Se movió antes de terminar. Déjalo quieto un segundo más.'}[e.name]||'No se pudo. Acerca el sticker otra vez y no lo muevas.');
+const linkOf=m=>{for(const r of m.records)if(r.recordType==='url'||r.recordType==='absolute-url')return new TextDecoder().decode(r.data);return null};
+const nameOf=u=>(all().find(x=>x.u===u)||{}).n||'';
+async function write(){stop();const c=ctl=new AbortController(),u=sel;show('wait','📲','Acerca el sticker','Ponlo en el centro de atrás del teléfono y no lo muevas.',['Cancelar',close]);
+  try{const n=new NDEFReader();await n.scan({signal:c.signal}); // mantiene el sticker en esta página, para que no abra el enlace mientras graba
+    if(c.signal.aborted)return;
+    await n.write({records:[{recordType:'url',data:u}]},{signal:c.signal,overwrite:true});
+    if(c.signal.aborted)return;
+    done++;$('cnt').textContent='Grabados en esta visita: '+done;navigator.vibrate&&navigator.vibrate([90,60,90]);
+    show('ok','✅','¡Grabado!','Retira el sticker. '+(nameOf(u)||u),['Grabar otro',write],['Terminar',close]);
+  }catch(e){if(c.signal.aborted)return;stop();navigator.vibrate&&navigator.vibrate(300);show('bad','⚠️','No se grabó',why(e),['Probar otra vez',write],['Salir',close])}}
+async function read(){stop();const c=ctl=new AbortController();show('wait','🔎','Acerca el sticker','Te digo qué tiene grabado.',['Cancelar',close]);
+  try{const n=new NDEFReader();
+    n.onreading=e=>{if(c.signal.aborted)return;const u=linkOf(e.message);navigator.vibrate&&navigator.vibrate(90);
+      u?show('ok','✅',nameOf(u)||'Tiene este enlace',u,['Leer otro',read],['Terminar',close]):show('','⬜','Está vacío','Este sticker no tiene ningún enlace.',['Leer otro',read],['Terminar',close])};
+    n.onreadingerror=()=>{if(!c.signal.aborted)show('bad','⚠️','No se pudo leer','Acércalo otra vez y no lo muevas.',['Probar otra vez',read],['Salir',close])};
+    await n.scan({signal:c.signal});
+  }catch(e){if(c.signal.aborted)return;stop();show('bad','⚠️','No se pudo leer',why(e),['Probar otra vez',read],['Salir',close])}}
+$('w').onclick=write;$('r').onclick=read;
+</script></body></html>
